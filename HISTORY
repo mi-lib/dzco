@@ -1,3 +1,4 @@
+2026.12.05. Reflected new specification of zeda-makefile-gen.
 2026.11.15. Added a test of dzTFZeroPoleReImDefault for a transfer function with multiple zeros and poles. [test]
 2026.11.15. Added DZCO_MULTIPLE_ROOT_TOL and dzTFZeroPoleReImDefault with the default tolerance. [dz_tf]
 2026.11.15. Modified dzTFZeroPoleReIm to take the tolerance to classify zeros and poles into real and complex values. [dz_tf]
