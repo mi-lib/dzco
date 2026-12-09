@@ -1,3 +1,4 @@
+2026.12.09. Fixed _dzTF2LinCtrlCanon_tf and _dzTF2LinObsCanon_tf not to read beyond the coefficients of the numerator whose degree is lower than that of the denominator minus one. [dz_lin]
 2026.12.09. Removed extra semicolons after dzSysFGDefine outside of functions. [dz_sys_fg]
 2026.12.09. Modified dzSys to be defined by ZDEF_DECLED_STRUCT not to redefine the type declared by ZDECL_STRUCT. [dz_sys]
 2026.12.05. Reflected new specification of zeda-makefile-gen.

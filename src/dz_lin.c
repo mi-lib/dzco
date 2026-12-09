@@ -461,7 +461,7 @@ static dzLin *_dzTF2LinCtrlCanon_tf(dzTF *tf, dzLin *lin)
   for( i=0; i<=n; i++ )
     zMatSetElem( lin->a, n, i, -dzTFDenElem( tf, i ) / a );
   zVecSetElem( lin->b, n, 1.0 );
-  for( i=0; i<=n; i++ )
+  for( i=0; i<=dzTFNumDim(tf); i++ ) /* dzTFNumDim(tf) <= n; the rest of c stays zero */
     zVecSetElem( lin->c, i, dzTFNumElem( tf, i ) / a );
   return lin;
 }
@@ -481,7 +481,7 @@ static dzLin *_dzTF2LinObsCanon_tf(dzTF *tf, dzLin *lin)
   a = dzTFDenElem( tf, n+1 );
   for( i=0; i<=n; i++ )
     zMatSetElem( lin->a, i, n, -dzTFDenElem( tf, i ) / a );
-  for( i=0; i<=n; i++ )
+  for( i=0; i<=dzTFNumDim(tf); i++ ) /* dzTFNumDim(tf) <= n; the rest of b stays zero */
     zVecSetElem( lin->b, i, dzTFNumElem( tf, i ) / a );
   zVecSetElem( lin->c, n, 1.0 );
   return lin;
