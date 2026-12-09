@@ -36,7 +36,7 @@ ZDEF_STRUCT( __DZCO_CLASS_EXPORT, dzSysCom ){
 
 /*! \struct dzSys
  */
-ZDEF_STRUCT( __DZCO_CLASS_EXPORT, dzSys ){
+ZDEF_DECLED_STRUCT( __DZCO_CLASS_EXPORT, dzSys ){
   Z_NAMED_CLASS;
   dzSysPortArray input;
   zVec output;

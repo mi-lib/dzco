@@ -1,3 +1,5 @@
+2026.12.09. Removed extra semicolons after dzSysFGDefine outside of functions. [dz_sys_fg]
+2026.12.09. Modified dzSys to be defined by ZDEF_DECLED_STRUCT not to redefine the type declared by ZDECL_STRUCT. [dz_sys]
 2026.12.05. Reflected new specification of zeda-makefile-gen.
 2026.11.15. Added a test of dzTFZeroPoleReImDefault for a transfer function with multiple zeros and poles. [test]
 2026.11.15. Added DZCO_MULTIPLE_ROOT_TOL and dzTFZeroPoleReImDefault with the default tolerance. [dz_tf]

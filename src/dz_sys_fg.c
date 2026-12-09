@@ -70,7 +70,7 @@ static zVec _dzSysStepUpdate(dzSys *sys, double dt)
   return dzSysOutput(sys);
 }
 
-dzSysFGDefine( Step, step );
+dzSysFGDefine( Step, step )
 
 /* ********************************************************** */
 /* ramp function
@@ -85,7 +85,7 @@ static zVec _dzSysRampUpdate(dzSys *sys, double dt)
   return dzSysOutput(sys);
 }
 
-dzSysFGDefine( Ramp, ramp );
+dzSysFGDefine( Ramp, ramp )
 
 /* ********************************************************** */
 /* sinusoidal function
@@ -100,7 +100,7 @@ static zVec _dzSysSineUpdate(dzSys *sys, double dt)
   return dzSysOutput(sys);
 }
 
-dzSysFGDefine( Sine, sine );
+dzSysFGDefine( Sine, sine )
 
 /* ********************************************************** */
 /* white noise function
@@ -114,4 +114,4 @@ static zVec _dzSysWhitenoiseUpdate(dzSys *sys, double dt)
   return dzSysOutput(sys);
 }
 
-dzSysFGDefine( Whitenoise, whitenoise );
+dzSysFGDefine( Whitenoise, whitenoise )
