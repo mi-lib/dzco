@@ -127,6 +127,32 @@ double dzLinStateFeedback(dzLin *c, zVec ref, zVec f)
   return ( ref ? zVecInnerProd(f,ref) : 0 ) - zVecInnerProd(f,c->x);
 }
 
+/* check if a state feedback stabilizes a linear system. */
+bool dzLinStateFeedbackIsStable(const dzLin *c, const zVec f)
+{
+  zMat a;
+  zCVec eigval;
+  int i;
+  bool ret = false;
+
+  if( !zVecSizeEqual( c->b, f ) ){
+    ZRUNERROR( ZM_ERR_VEC_SIZEMISMATCH );
+    return false;
+  }
+  a = zMatClone( c->a );
+  eigval = zCVecAlloc( dzLinDim(c) );
+  if( !a || !eigval ) goto TERMINATE;
+  zMatSubDyadNC( a, c->b, f ); /* closed-loop matrix A - b f^T */
+  if( !zMatEig( a, eigval, NULL, 0 ) ) goto TERMINATE; /* regarded as unstable */
+  for( i=0; i<zCVecSizeNC(eigval); i++ )
+    if( !( zCVecElemNC(eigval,i)->re < 0 ) ) goto TERMINATE;
+  ret = true;
+ TERMINATE:
+  zMatFree( a );
+  zCVecFree( eigval );
+  return ret;
+}
+
 /* preparation for dzLinCtrlMat and dzLinObsMat. */
 static bool _dzLinCOMatPrep(dzLin *c, zMat m, int size, zVec *v)
 {
@@ -306,139 +332,35 @@ zVec dzLinCreateObs(dzLin *c, zVec pole, zVec k)
   return k;
 }
 
-/* residual matrix of Riccati equation.
- * (working memories are manually provided.)
- */
-double dzLinRiccatiErrorDRC(zMat p, dzLin *c, zMat q, double r, zMat res, zMat tmp, zVec pb)
+/* solve algebraic Riccati equation of a linear system. */
+zMat dzLinRiccatiSolve(const dzLin *c, const zMat q, double r, zMat p)
 {
-  zMulMatVecNC( p, c->b, pb );
-  zMulMatMatNC( p, c->a, res );
-  zMulMatTMatNC( c->a, p, tmp );
-  zMatAddNCDRC( res, tmp );
-  zMatAddNCDRC( res, q );
-  zMatCatDyadNC( res, -r, pb, pb );
-  return zMatNorm( res );
-}
+  zMat g;
 
-/* residual matrix of Riccati equation. */
-double dzLinRiccatiError(zMat p, dzLin *c, zMat q, double r, zMat e)
-{
-  zMat tmp, res;
-  zVec pb;
-  double err;
-
-  tmp = zMatAllocSqr( zMatRowSizeNC(p) );
-  res = e ? e : zMatAllocSqr( zMatRowSizeNC(p) );
-  pb = zVecAlloc( zVecSizeNC(c->b) );
-  err = dzLinRiccatiErrorDRC( p, c, q, r, res, tmp, pb );
-  if( !e ) zMatFree( res );
-  zMatFree( tmp );
-  zVecFree( pb );
-  return err;
-}
-
-/* solve Riccati's equation by numerical Euler integration. */
-zMat dzLinRiccatiSolveEuler(zMat p, dzLin *c, zMat q, double r, double tol, int iter)
-{
-#define DZ_RICCATI_DT 0.01
-  int i;
-  zMat res, tmp;
-  zVec pb;
-  double err, err_old = HUGE_VAL;
-
-  res = zMatAllocSqr( zMatRowSizeNC(p) );
-  tmp = zMatAllocSqr( zMatRowSizeNC(p) );
-  pb  = zVecAlloc( zVecSizeNC(c->b) );
-  if( !res || !tmp || !pb ) goto TERMINATE;
-  ZITERINIT( iter );
-  zMatCopyNC( q, p ); /* initial value */
-  for( i=0; ; i++ ){
-    err = dzLinRiccatiErrorDRC( p, c, q, r, res, tmp, pb );
-    if( fabs( err - err_old ) < tol ) break;
-    err_old = err;
-    zMatCatNCDRC( p, DZ_RICCATI_DT, res );
-    if( i >= iter ){
-      ZITERWARN( iter );
-      break;
-    }
-  }
- TERMINATE:
-  zMatFree( res );
-  zMatFree( tmp );
-  zVecFree( pb );
-  return p;
-}
-
-/* solve Riccati's equation by Kleinman's method (1967). */
-zMat dzLinRiccatiSolveKleinman(zMat p, zVec f, dzLin *c, zMat q, double r, double tol, int iter)
-{
-  int i;
-  zMat ae, qe;
-  zVec pb, _f;
-  double err, err_old = HUGE_VAL;
-  double mag;
-
-  ae = zMatAllocSqr( zMatRowSizeNC(p) );
-  qe = zMatAllocSqr( zMatRowSizeNC(p) );
-  pb = zVecAlloc( zVecSizeNC(c->b) );
-  _f = f ? f : zVecAlloc( zVecSizeNC(c->b) );
-  if( !ae || !qe || !pb || !_f ) goto TERMINATE;
-  ZITERINIT( iter );
-  /* initial value */
-  mag = zMatNorm( c->a );
-  zVecLinSpace( pb, -mag, -2*mag );
-  dzLinPoleAssign( c, pb, _f );
-  for( i=0; ; i++ ){
-    zMatCopyNC( c->a, ae );
-    zMatSubDyadNC( ae, c->b, _f );
-    zMatRevNC( q, qe );
-    zMatCatDyadNC( qe, -r, _f, _f );
-    zLELyapnovSolve( ae, qe, p );
-    zMulMatTVec( p, c->b, _f );
-    zVecDivDRC( _f, r );
-    err = dzLinRiccatiErrorDRC( p, c, q, r, ae, qe, pb );
-    if( fabs( err - err_old ) < tol ) break;
-    err_old = err;
-    if( i >= iter ){
-      ZITERWARN( iter );
-      break;
-    }
-  }
- TERMINATE:
-  zMatFree( ae );
-  zMatFree( qe );
-  zVecFree( pb );
-  if( !f ) zVecFree( _f );
+  if( !( g = zMatAllocSqr( dzLinDim(c) ) ) ) return NULL;
+  if( zVecDyad( c->b, c->b, g ) ){ /* G = b b^T / r */
+    zMatDivDRC( g, r );
+    p = zRiccatiSolve( c->a, g, q, zTOL, 0, p );
+  } else
+    p = NULL;
+  zMatFree( g );
   return p;
 }
 
 /* linear quadratic optimal regulator. */
 zVec dzLinLQR(dzLin *c, zVec q, double r, zVec f)
 {
-  zMat _q, _r, _p;
+  zMat _q, p;
 
-  _p = zMatAllocSqr( dzLinDim(c) );
   _q = zMatAllocSqr( dzLinDim(c) );
-  _r = zMatAllocSqr( dzLinDim(c) );
-  if( !_p || !_q || !_r || !zMatDiag( _q, q ) ){
+  p = zMatAllocSqr( dzLinDim(c) );
+  if( !_q || !p || !zMatDiag( _q, q ) || !dzLinRiccatiSolve( c, _q, r, p ) ||
+      !zMulMatTVec( p, c->b, f ) ){ /* f = P b / r, where P is symmetric */
     f = NULL;
-    goto TERMINATE;
-  }
-  zVecDyad( c->b, c->b, _r );
-  zMatDivDRC( _r, r );
-  if( !dzLinRiccatiSolveKleinman( _p, f, c, _q, r, zTOL, 0 ) ){
-    if( !dzLinRiccatiSolveEuler( _p, c, _q, r, zTOL, 0 ) ){
-      f = NULL;
-      goto TERMINATE;
-    }
-    zMulMatTVec( _p, c->b, f );
+  } else
     zVecDivDRC( f, r );
-  }
-
- TERMINATE:
-  zMatFree( _p );
   zMatFree( _q );
-  zMatFree( _r );
+  zMatFree( p );
   return f;
 }
 

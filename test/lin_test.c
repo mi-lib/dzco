@@ -172,11 +172,75 @@ void assert_lqr(void)
   dzSysDestroy( &sys );
 }
 
+void assert_state_feedback_is_stable(void)
+{
+  dzLin lin;
+  zVec q, f, f_err;
+  double k1, k2, r;
+  int i;
+  bool result_2nd = true, result_lqr = true, result_unstabilizable, result_size;
+
+  /* double integrator: the closed-loop characteristic polynomial is s^2 + k2 s + k1 */
+  dzLinAlloc( &lin, 2 );
+  zMatSetElem( lin.a, 0, 1, 1 );
+  zVecSetElem( lin.b, 1, 1 );
+  f = zVecAlloc( 2 );
+  f_err = zVecAlloc( 3 );
+  for( i=0; i<N; i++ ){
+    k1 = zRandF( -10, 10 );
+    k2 = zRandF( -10, 10 );
+    zVecSetElemList( f, k1, k2 );
+    if( dzLinStateFeedbackIsStable( &lin, f ) != ( k1 > 0 && k2 > 0 ) ){
+      result_2nd = false;
+      break;
+    }
+  }
+  result_size = !dzLinStateFeedbackIsStable( &lin, f_err );
+  /* an unstable mode uncontrollable by the input */
+  zMatZero( lin.a );
+  zMatSetElem( lin.a, 0, 0, 1 );
+  zMatSetElem( lin.a, 1, 1, 2 );
+  zVecSetElemList( lin.b, 1.0, 0.0 );
+  result_unstabilizable = true;
+  for( i=0; i<N; i++ ){
+    zVecSetElemList( f, zRandF( -10, 10 ), zRandF( -10, 10 ) );
+    if( dzLinStateFeedbackIsStable( &lin, f ) ){
+      result_unstabilizable = false;
+      break;
+    }
+  }
+  dzLinDestroy( &lin );
+  zVecFree( f );
+  zVecFree( f_err );
+  /* gains of linear quadratic optimal regulators of random systems */
+  dzLinAlloc( &lin, 4 );
+  q = zVecAlloc( 4 );
+  f = zVecAlloc( 4 );
+  for( i=0; i<N; i++ ){
+    zMatRandUniform( lin.a, -2, 2 );
+    zVecRandUniform( lin.b, -1, 1 );
+    zVecRandUniform( q, zTOL, 10 );
+    r = zRandF( zTOL, 10 );
+    if( !dzLinLQR( &lin, q, r, f ) || !dzLinStateFeedbackIsStable( &lin, f ) ){
+      result_lqr = false;
+      break;
+    }
+  }
+  dzLinDestroy( &lin );
+  zVecFree( q );
+  zVecFree( f );
+  zAssert( dzLinStateFeedbackIsStable (double integrator), result_2nd );
+  zAssert( dzLinStateFeedbackIsStable (unstabilizable system), result_unstabilizable );
+  zAssert( dzLinStateFeedbackIsStable (size mismatch), result_size );
+  zAssert( dzLinStateFeedbackIsStable (LQR of random systems), result_lqr );
+}
+
 int main(void)
 {
   zRandInit();
   assert_lin_co();
   assert_tf_lin_canon();
   assert_lqr();
+  assert_state_feedback_is_stable();
   return EXIT_SUCCESS;
 }

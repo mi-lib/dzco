@@ -96,6 +96,21 @@ __DZCO_EXPORT double dzLinOutput(dzLin *c, double input);
  */
 __DZCO_EXPORT double dzLinStateFeedback(dzLin *c, zVec ref, zVec f);
 
+/*! \brief check if a state feedback stabilizes a linear system.
+ *
+ * dzLinStateFeedbackIsStable() checks if the state feedback u = -\a f x stabilizes a linear system
+ * \a c, namely, if all the eigenvalues of the closed-loop matrix A - b \a f^T have negative real
+ * parts, where A and b are the state transition matrix and the input coefficient vector of \a c,
+ * respectively.
+ * \return
+ * dzLinStateFeedbackIsStable() returns the true value if the closed-loop system is stable.
+ * Otherwise, the false value is returned. It also returns the false value if the size of \a f is
+ * different from that of b, it fails to allocate working memory, or the eigenvalues are not found.
+ * \sa
+ * dzLinStateFeedback, dzLinPoleAssign, dzLinLQR
+ */
+__DZCO_EXPORT bool dzLinStateFeedbackIsStable(const dzLin *c, const zVec f);
+
 /*! \brief create controllability / observability matrix.
  *
  * dzLinCtrlMat() and dzLinObsMat() make the given matrix \a m
@@ -166,52 +181,21 @@ __DZCO_EXPORT zMat dzLinCtrlCanon(dzLin *c, zMat t);
 __DZCO_EXPORT zVec dzLinPoleAssign(dzLin *c, zVec pole, zVec f);
 __DZCO_EXPORT zVec dzLinCreateObs(dzLin *c, zVec pole, zVec k);
 
-/*! \brief algebraic matrix Riccati equation solver.
+/*! \brief algebraic Riccati equation solver of linear system.
  *
- * Algebraic matrix Riccati equation (AMRE), which forms as
- * follows, is handled:
- *  Q+P A + A^T P - P BRB^T P = 0.
- *
- * dzLinRiccatiErrorDRC() and dzLinRiccatiError() are for
- * internal computation and debug. Basically, they compute
- * Q+P A + A^T P - P BRB^T P, where A and B are held in a
- * linear system \a c. The residual matrix will be stored
- * in \a e, if it is not the null pointer.
- *
- * dzLinRiccatiSolveEuler() solves AMRE by Euler integration
- * of the following differencial equation:
- *  Q+P A + A^T P - P R P = dP/dt
- *
- * A numerical integration is done with a fixed quantized
- * time step Z_RICCATI_DT defined internally.
- *
- * \a tol is a tolerance to finish the iteration. Namely,
- * when the error norm becomes under \a tol, it judges that
- * iteration is finished. In practice, the iteration is done
- * up to \a iter. When zero is given for \a iter,
- * Z_MAX_ITER_NUM defined in zm_misc.h is chosen instead.
- * If the iteration does not be finished even if it repeats
- * more than \a iter times, the function gives it up the
- * calculation.
- *
- * dzLinRiccatiSolveKleinman() solves AMRE by Newton=Raphson
- * method, proposed by D. L. Kleinman (1967). In addition
- * to solve AMRE, the optimal feedback gain \a f of the
- * regulator consisting of \a c is simultaneously computed.
+ * dzLinRiccatiSolve() finds the stabilizing solution P of the algebraic Riccati equation
+ *  Q + P A + A^T P - P b b^T P / r = 0
+ * for the linear-quadratic optimal regulator of a linear system \a c, where A and b are the state
+ * transition matrix and the input coefficient vector of \a c, respectively. \a q is the weighting
+ * matrix Q to the state vector, which has to be symmetric and positive-semidefinite, and \a r is the
+ * weighting value to the input, which has to be positive. The solution is stored in \a p.
+ * The equation is solved by zRiccatiSolve().
  * \return
- * dzLinRiccatiErrorDRC() and dzLinRiccatiError() return
- * the norm of the error matrix.
- *
- * dzLinRiccatiSolveEuler() and dzLinRiccatiSolveKleinman()
- * return a pointer \a p, if succeed. Otherwise, the null
- * pointer is returned.
+ * dzLinRiccatiSolve() returns a pointer \a p if it succeeds. Otherwise, the null pointer is returned.
  * \sa
- * dzLinLQR
+ * dzLinLQR, zRiccatiSolve
  */
-__DZCO_EXPORT double dzLinRiccatiErrorDRC(zMat p, dzLin *c, zMat q, double r, zMat res, zMat tmp, zVec pb);
-__DZCO_EXPORT double dzLinRiccatiError(zMat p, dzLin *c, zMat q, double r, zMat e);
-__DZCO_EXPORT zMat dzLinRiccatiSolveEuler(zMat p, dzLin *c, zMat q, double r, double tol, int iter);
-__DZCO_EXPORT zMat dzLinRiccatiSolveKleinman(zMat p, zVec f, dzLin *c, zMat q, double r, double tol, int iter);
+__DZCO_EXPORT zMat dzLinRiccatiSolve(const dzLin *c, const zMat q, double r, zMat p);
 
 /*! \brief linear optimal regulator of linear system control.
  *
@@ -224,7 +208,7 @@ __DZCO_EXPORT zMat dzLinRiccatiSolveKleinman(zMat p, zVec f, dzLin *c, zMat q, d
  * dzLinLQR() returns a pointer \a f, if succeeding.
  * Otherwise, the null pointer is returned.
  * \sa
- * dzLinStateFeedback
+ * dzLinStateFeedback, dzLinRiccatiSolve
  */
 __DZCO_EXPORT zVec dzLinLQR(dzLin *c, zVec q, double r, zVec f);
 
