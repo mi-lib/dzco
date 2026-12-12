@@ -4,8 +4,8 @@
 
 #define ZTKFILE "sys_ztk_test.ztk"
 
-#define LIN_VALID "name: lin\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 2, 1 ) { 0, 1 }\nc: ( 1, 2 ) { 1, 0 }\nd: ( 1, 1 ) { 0 }\n"
-#define LIN_MIMO  "name: mimo\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 2, 2 ) { 0, 1, 1, 0 }\nc: ( 3, 2 ) { 1, 0, 0, 1, 1, 1 }\nd: ( 3, 2 ) { 0, 0, 0, 0, 0, 2 }\n"
+#define LIN_VALID "name: lin\ntype: linear\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 2, 1 ) { 0, 1 }\nc: ( 1, 2 ) { 1, 0 }\nd: ( 1, 1 ) { 0 }\n"
+#define LIN_MIMO  "name: mimo\ntype: linear\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 2, 2 ) { 0, 1, 1, 0 }\nc: ( 3, 2 ) { 1, 0, 0, 1, 1, 1 }\nd: ( 3, 2 ) { 0, 0, 0, 0, 0, 2 }\n"
 #define TF_VALID  "name: tf\ntype: tf\nnum: 0 { 1 }\nden: 2 { 2 3 1 }\n"
 #define SUB_VALID "name: sub\ntype: subtr\nin: 2\n"
 
@@ -113,10 +113,10 @@ void assert_sys(void)
   result_fail =
     check_sys_fail( "name: unknown\ntype: unknown\n" ) &&                        /* unknown type */
     check_sys_fail( "name: notype\ngain: 1.0\n" ) &&                             /* no type */
-    check_sys_fail( "name: lin\ntype: lin\na: ( 1, 1 ) { -1 }\nd: ( 1, 1 ) { 2 }\n" ) && /* b and c lacking */
-    check_sys_fail( "name: lin\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 2 ) { 1, 0 }\n" ) && /* size mismatch of b */
-    check_sys_fail( "name: lin\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 2, 1 ) { 0, 1 }\nc: ( 1, 2 ) { 1, 0 }\nd: ( 2, 1 ) { 0, 0 }\n" ) && /* size mismatch of d */
-    check_sys_fail( "name: lin\ntype: lin\n" ) &&                                /* no matrix */
+    check_sys_fail( "name: lin\ntype: linear\na: ( 1, 1 ) { -1 }\nd: ( 1, 1 ) { 2 }\n" ) && /* b and c lacking */
+    check_sys_fail( "name: lin\ntype: linear\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 2 ) { 1, 0 }\n" ) && /* size mismatch of b */
+    check_sys_fail( "name: lin\ntype: linear\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 2, 1 ) { 0, 1 }\nc: ( 1, 2 ) { 1, 0 }\nd: ( 2, 1 ) { 0, 0 }\n" ) && /* size mismatch of d */
+    check_sys_fail( "name: lin\ntype: linear\n" ) &&                                /* no matrix */
     check_sys_fail( "name: tf\ntype: tf\nnum: 0 { 1 }\n" ) &&                    /* denominator lacking */
     check_sys_fail( "name: tf\ntype: tf\nnum: 3 { 1 1 1 1 }\nden: 1 { 1 1 }\n" ) && /* non-proper */
     check_sys_fail( "name: sol\ntype: SOL\nt1: 0\n" ) &&                         /* too short time constant */
@@ -177,7 +177,7 @@ void assert_array(void)
   result_fail =
     /* an invalid system after valid ones */
     check_array_fail( "[dzco::sys]\n" LIN_VALID "\n[dzco::sys]\n" TF_VALID
-                      "\n[dzco::sys]\nname: lin2\ntype: lin\na: ( 1, 1 ) { -1 }\n" ) &&
+                      "\n[dzco::sys]\nname: lin2\ntype: linear\na: ( 1, 1 ) { -1 }\n" ) &&
     /* an invalid system between valid ones */
     check_array_fail( "[dzco::sys]\n" LIN_VALID "\n[dzco::sys]\nname: bw\ntype: butterworth\ndim: 0\n"
                       "\n[dzco::sys]\n" TF_VALID ) &&

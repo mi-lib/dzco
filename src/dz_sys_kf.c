@@ -42,7 +42,7 @@ static void _dzSysKFFPrintZTK(FILE *fp, const dzSys *sys)
 static dzSys *_dzSysKFFromZTK(dzSys *sys, ZTK *ztk);
 
 dzSysCom dz_sys_kf_com = {
-  .typestr = "KF",
+  .typestr = "kalmanfilter",
   ._destroy = _dzSysKFDestroy,
   ._refresh = _dzSysKFRefresh,
   ._update = _dzSysKFUpdate,

@@ -44,6 +44,9 @@
 #define DZ_ERR_KF_INVALID_SIZE         "invalid dimension %d and measurement size %d specified, which have to be positive."
 #define DZ_ERR_KF_SIZMIS               "size mismatch of a covariance matrix (%d x %d), which has to be %d x %d."
 #define DZ_ERR_KF_INNOVCOV_NOT_PD      "covariance of the innovation not positive definite."
+#define DZ_ERR_NLIN_INVALID_SIZE       "invalid dimension %d, input size %d and output size %d specified; the dimension and the output size have to be positive, and the input size has to be zero or positive."
+#define DZ_ERR_NLIN_NOFUNC             "state equation or output equation of a nonlinear system not given."
+#define DZ_ERR_NLIN_ZTK_UNSUPPORTED    "nonlinear system cannot be described in ZTK format."
 
 #define DZ_ERR_IDENT_LAG_UNTRIGERRED   "trigger not found."
 

@@ -173,7 +173,7 @@ bool write_ztk(const char *body)
   FILE *fp;
 
   if( !( fp = fopen( ZTKFILE, "w" ) ) ) return false;
-  fprintf( fp, "[dzco::sys]\nname: gain\ntype: lin\n%s\n", body );
+  fprintf( fp, "[dzco::sys]\nname: gain\ntype: linear\n%s\n", body );
   fclose( fp );
   return true;
 }

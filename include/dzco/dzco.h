@@ -10,6 +10,7 @@
  - frequency domain analysis
  - linear system (vector-matrix form)
  - general linear system
+ - general nonlinear system
  - Kalman filter
  - lag system
  - PID controller

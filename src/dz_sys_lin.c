@@ -38,7 +38,7 @@ static void _dzSysLinFPrintZTK(FILE *fp, const dzSys *sys)
 static dzSys *_dzSysLinFromZTK(dzSys *sys, ZTK *ztk);
 
 dzSysCom dz_sys_lin_com = {
-  .typestr = "lin",
+  .typestr = "linear",
   ._destroy = _dzSysLinDestroy,
   ._refresh = _dzSysLinRefresh,
   ._update = _dzSysLinUpdate,

@@ -201,6 +201,7 @@ __END_DECLS
 #include <dzco/dz_sys_lag.h>  /* first-order and second-order lag systems */
 #include <dzco/dz_sys_lin.h>  /* linear systems */
 #include <dzco/dz_sys_tf.h>   /* transfer function by polynomial rational expression */
+#include <dzco/dz_sys_nlin.h> /* nonlinear systems, which are not described in ZTK */
 #include <dzco/dz_sys_kf.h>   /* Kalman filter */
 
 #include <dzco/dz_sys_filt_maf.h> /* moving-average filter */

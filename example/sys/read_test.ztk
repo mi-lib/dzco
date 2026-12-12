@@ -66,7 +66,7 @@ base: 100
 
 [dzco::sys]
 name: linearsystem
-type: lin
+type: linear
 a: ( 2, 2 ) {
   0, 1,
  -2,-3,
