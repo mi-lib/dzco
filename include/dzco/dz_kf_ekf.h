@@ -108,7 +108,10 @@ __DZCO_EXPORT void dzEKFDestroy(dzEKF *ekf);
  *
  * \a input has to be the null pointer if the system has no input.
  * \return
- * dzEKFReset() and dzEKFPredict() return no value.
+ * dzEKFReset() returns no value.
+ *
+ * dzEKFPredict() always returns the true value, which is for the compatibility with the other variations
+ * of Kalman filters.
  *
  * dzEKFCorrect() and dzEKFUpdate() return the true value if they succeed in the correction. If the
  * covariance of the innovation is not positive definite, they return the false value, where the
@@ -118,7 +121,7 @@ __DZCO_EXPORT void dzEKFDestroy(dzEKF *ekf);
  * An instance of dzEKF cannot be updated in more than one thread at a time.
  */
 __DZCO_EXPORT void dzEKFReset(dzEKF *ekf);
-__DZCO_EXPORT void dzEKFPredict(dzEKF *ekf, double t, const zVec input, double dt);
+__DZCO_EXPORT bool dzEKFPredict(dzEKF *ekf, double t, const zVec input, double dt);
 __DZCO_EXPORT bool dzEKFCorrect(dzEKF *ekf, double t, const zVec input, const zVec meas);
 __DZCO_EXPORT bool dzEKFUpdate(dzEKF *ekf, double t, const zVec input, const zVec meas, double dt);
 

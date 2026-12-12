@@ -85,12 +85,13 @@ void dzKFReset(dzKF *kf)
 }
 
 /* predict the estimate of a Kalman filter after a time step. */
-void dzKFPredict(dzKF *kf, const zVec input, double dt)
+bool dzKFPredict(dzKF *kf, const zVec input, double dt)
 {
   zMulMatVecNC( dzKFLin(kf)->b, input, kf->_bu );
   _dzKFDataStack( &kf->data, kf->_xp );
   zODEUpdate( &kf->_ode, 0, kf->_xp, dt, kf );
   _dzKFDataUnstack( &kf->data, kf->_xp );
+  return true;
 }
 
 /* correct the estimate of a Kalman filter with a measurement. */
@@ -108,8 +109,7 @@ bool dzKFCorrect(dzKF *kf, const zVec input, const zVec meas)
 /* update the estimate of a Kalman filter with an input and a measurement. */
 bool dzKFUpdate(dzKF *kf, const zVec input, const zVec meas, double dt)
 {
-  dzKFPredict( kf, input, dt );
-  return dzKFCorrect( kf, input, meas );
+  return dzKFPredict( kf, input, dt ) && dzKFCorrect( kf, input, meas );
 }
 
 /* ZTK */

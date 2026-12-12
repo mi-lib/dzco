@@ -84,27 +84,33 @@ void dzKFDataReset(dzKFData *data)
   zMatCopyNC( data->p0, data->p );
 }
 
-/* compute the Kalman gain K = P H^T S^-1, where S = H P H^T + R. */
-static bool _dzKFDataGain(dzKFData *data, const zMat h)
+/* compute the Kalman gain K = Pxy S^-1, where Pxy and S are already stored in _ph and _s, respectively. */
+static bool _dzKFDataGainCov(dzKFData *data)
 {
   int i;
 
-  zMulMatMatTNC( data->p, h, data->_ph );
-  zMulMatMatNC( h, data->_ph, data->_s );
-  zMatAddNCDRC( data->_s, data->r );
   _dzKFSymmetrize( data->_s );
   zMatColResize( data->_l, zMatRowSizeNC(data->_s) ); /* restore the size adjusted to the rank */
   if( zMatDecompCholesky( data->_s, data->_l, data->_index ) < zMatRowSizeNC(data->_s) ){
     ZRUNERROR( DZ_ERR_KF_INNOVCOV_NOT_PD );
     return false;
   }
-  /* since S is symmetric, the i-th row of K is S^-1 times the i-th row of P H^T. */
+  /* since S is symmetric, the i-th row of K is S^-1 times the i-th row of Pxy. */
   for( i=0; i<zMatRowSizeNC(data->k); i++ ){
     zMatGetRowNC( data->_ph, i, data->_b );
     if( !zLESolveCholesky( data->_l, data->_b, data->_kr, data->_index ) ) return false;
     zMatPutRowNC( data->k, i, data->_kr );
   }
   return true;
+}
+
+/* compute the Kalman gain K = P H^T S^-1, where S = H P H^T + R. */
+static bool _dzKFDataGain(dzKFData *data, const zMat h)
+{
+  zMulMatMatTNC( data->p, h, data->_ph );
+  zMulMatMatNC( h, data->_ph, data->_s );
+  zMatAddNCDRC( data->_s, data->r );
+  return _dzKFDataGainCov( data );
 }
 
 /* correct the estimate with a measurement. */
@@ -126,6 +132,24 @@ bool dzKFDataCorrect(dzKFData *data, const zVec y, const zVec yhat, const zMat h
   zMulMatMatNC( data->k, data->r, data->_krm );
   zMulMatMatTNC( data->_krm, data->k, data->_t );
   zMatAddNCDRC( data->p, data->_t );
+  _dzKFSymmetrize( data->p );
+  return true;
+}
+
+/* correct the estimate with a measurement from the cross covariance Pxy of the state and the measurement
+ * and the covariance of the predicted measurement, which are already stored in _ph and _s, respectively. */
+bool _dzKFDataCorrectCov(dzKFData *data, const zVec y, const zVec yhat)
+{
+  int i;
+
+  zMatAddNCDRC( data->_s, data->r ); /* S = Pyy + R */
+  if( !_dzKFDataGainCov( data ) ) return false;
+  zVecSubNC( y, yhat, data->_e ); /* innovation */
+  for( i=0; i<zVecSizeNC(data->x); i++ )
+    zVecElemNC(data->x,i) += zRawVecInnerProd( zMatRowBufNC(data->k,i), zVecBufNC(data->_e), zVecSizeNC(data->_e) );
+  /* P <- P - K S K^T = P - K Pxy^T */
+  zMulMatMatTNC( data->k, data->_ph, data->_t );
+  zMatSubNCDRC( data->p, data->_t );
   _dzKFSymmetrize( data->p );
   return true;
 }

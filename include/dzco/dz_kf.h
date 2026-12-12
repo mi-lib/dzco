@@ -99,11 +99,13 @@ __DZCO_EXPORT bool dzKFDataCorrect(dzKFData *data, const zVec y, const zVec yhat
 __DZCO_EXPORT void _dzKFDataStack(const dzKFData *data, zVec xp);
 __DZCO_EXPORT void _dzKFDataUnstack(dzKFData *data, const zVec xp);
 __DZCO_EXPORT void _dzKFDataCovDif(const dzKFData *data, const zMat f, const double *p, double *dp);
+__DZCO_EXPORT bool _dzKFDataCorrectCov(dzKFData *data, const zVec y, const zVec yhat);
 /*! \endcond */
 
 __END_DECLS
 
 #include <dzco/dz_kf_kf.h>  /* Kalman filter of a linear system */
 #include <dzco/dz_kf_ekf.h> /* extended Kalman filter */
+#include <dzco/dz_kf_ukf.h> /* unscented Kalman filter */
 
 #endif /* __DZ_KF_H__ */

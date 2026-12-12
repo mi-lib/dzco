@@ -172,3 +172,76 @@ dzSys *dzSysEKFAlloc(dzSys *sys, const dzNLinCom *com, void *util, int dim, int 
   dzSysDestroy( sys );
   return NULL;
 }
+
+/* unscented Kalman filter */
+
+static void _dzSysUKFDestroy(dzSys *sys)
+{
+  if( sys->prp )
+    dzUKFDestroy( dzSysUKF(sys) );
+  dzSysDefaultDestroy( sys );
+}
+
+static void _dzSysUKFRefresh(dzSys *sys)
+{
+  dzUKFReset( dzSysUKF(sys) );
+  dzSysUKFTime(sys) = 0;
+  zVecCopyNC( dzUKFState(dzSysUKF(sys)), dzSysOutput(sys) );
+}
+
+static zVec _dzSysUKFUpdate(dzSys *sys, double dt)
+{
+  dzUKF *ukf;
+  int i, nu;
+
+  ukf = dzSysUKF(sys);
+  nu = dzUKFInputSize(ukf);
+  for( i=0; i<nu; i++ )
+    zVecSetElemNC( ukf->nlin._u, i, dzSysInputVal(sys,i) );
+  for( i=0; i<dzUKFMeasSize(ukf); i++ )
+    zVecSetElemNC( ukf->_y, i, dzSysInputVal(sys,nu+i) );
+  dzUKFUpdate( ukf, dzSysUKFTime(sys), ukf->nlin._u, ukf->_y, dt );
+  dzSysUKFTime(sys) += dt;
+  return zVecCopyNC( dzUKFState(ukf), dzSysOutput(sys) );
+}
+
+/* an unscented Kalman filter is not described in ZTK format. */
+static dzSys *_dzSysUKFFromZTK(dzSys *sys, ZTK *ztk)
+{
+  ZRUNERROR( DZ_ERR_UKF_ZTK_UNSUPPORTED );
+  return NULL;
+}
+
+/* nothing is printed in addition to the type and the name. */
+static void _dzSysUKFFPrintZTK(FILE *fp, const dzSys *sys){}
+
+dzSysCom dz_sys_ukf_com = {
+  .typestr = "UKF",
+  ._destroy = _dzSysUKFDestroy,
+  ._refresh = _dzSysUKFRefresh,
+  ._update = _dzSysUKFUpdate,
+  ._fromZTK = _dzSysUKFFromZTK,
+  ._fprintZTK = _dzSysUKFFPrintZTK,
+};
+
+/* allocate an unscented Kalman filter as a system. */
+dzSys *dzSysUKFAlloc(dzSys *sys, const dzNLinCom *com, void *util, int dim, int insize, int meassize)
+{
+  dzSysInit( sys );
+  if( !( sys->prp = zAlloc( dzSysUKFPrp, 1 ) ) ){
+    ZALLOCERROR();
+    return NULL;
+  }
+  sys->com = &dz_sys_ukf_com;
+  dzUKFInit( dzSysUKF(sys) );
+  dzSysUKFTime(sys) = 0;
+  if( !dzUKFAlloc( dzSysUKF(sys), com, util, dim, insize, meassize ) ) goto FAILURE;
+  dzSysAllocInput( sys, insize + meassize );
+  if( dzSysInputNum(sys) == 0 || !dzSysAllocOutput( sys, dim ) ) goto FAILURE;
+  zVecCopyNC( dzUKFState(dzSysUKF(sys)), dzSysOutput(sys) );
+  return sys;
+
+ FAILURE:
+  dzSysDestroy( sys );
+  return NULL;
+}

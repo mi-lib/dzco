@@ -73,13 +73,14 @@ void dzEKFReset(dzEKF *ekf)
 }
 
 /* predict the estimate of an extended Kalman filter after a time step. */
-void dzEKFPredict(dzEKF *ekf, double t, const zVec input, double dt)
+bool dzEKFPredict(dzEKF *ekf, double t, const zVec input, double dt)
 {
   ekf->nlin._input = input;
   _dzKFDataStack( &ekf->data, ekf->_xp );
   zODEUpdate( &ekf->_ode, t, ekf->_xp, dt, ekf );
   _dzKFDataUnstack( &ekf->data, ekf->_xp );
   ekf->nlin._input = NULL;
+  return true;
 }
 
 /* correct the estimate of an extended Kalman filter with a measurement. */
@@ -93,6 +94,5 @@ bool dzEKFCorrect(dzEKF *ekf, double t, const zVec input, const zVec meas)
 /* update the estimate of an extended Kalman filter with an input and a measurement. */
 bool dzEKFUpdate(dzEKF *ekf, double t, const zVec input, const zVec meas, double dt)
 {
-  dzEKFPredict( ekf, t, input, dt );
-  return dzEKFCorrect( ekf, t + dt, input, meas );
+  return dzEKFPredict( ekf, t, input, dt ) && dzEKFCorrect( ekf, t + dt, input, meas );
 }

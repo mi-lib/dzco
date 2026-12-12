@@ -63,6 +63,37 @@ __DZCO_EXPORT dzSys *dzSysEKFAlloc(dzSys *sys, const dzNLinCom *com, void *util,
 
 __DZCO_EXPORT dzSysCom dz_sys_ekf_com;
 
+/*! \struct dzSysUKFPrp
+ * \brief properties of an unscented Kalman filter as a system, which are accessed through the macros below.
+ */
+ZDEF_STRUCT( __DZCO_CLASS_EXPORT, dzSysUKFPrp ){
+  dzUKF ukf; /*!< unscented Kalman filter */
+  double t;  /*!< elapsed time */
+};
+
+/*! \brief allocate an unscented Kalman filter as a system.
+ *
+ * dzSysUKFAlloc() allocates an unscented Kalman filter \a sys of a nonlinear system by dzUKFAlloc(), to
+ * which \a com, \a util, \a dim, \a insize and \a meassize are passed. The instance of dzUKF is
+ * accessible by dzSysUKF(), through which the covariances and the parameters are to be set, and
+ * dzSysUKFTime() is the elapsed time.
+ * \a sys has \a insize + \a meassize inputs, the first \a insize of which are the input to the system,
+ * and the rest of which are the measurement. It has \a dim outputs, which are the state estimate.
+ * Every time it is updated by dzSysUpdate(), the estimate is predicted from the elapsed time after the
+ * time step, and then, corrected with the measurement by dzUKFUpdate(), and the elapsed time is
+ * advanced. dzSysRefresh() resets the estimate by dzUKFReset(), and sets the elapsed time for zero.
+ * An unscented Kalman filter cannot be described in ZTK format, so that dzSysFromZTK() does not accept
+ * it. The instance is destroyed by dzSysDestroy(). \a com and \a util are not freed.
+ * \return
+ * dzSysUKFAlloc() returns the null pointer if it fails. Otherwise, a pointer \a sys is returned.
+ */
+__DZCO_EXPORT dzSys *dzSysUKFAlloc(dzSys *sys, const dzNLinCom *com, void *util, int dim, int insize, int meassize);
+
+#define dzSysUKF(sys)     ( &((dzSysUKFPrp *)((sys)->prp))->ukf )
+#define dzSysUKFTime(sys) ( ((dzSysUKFPrp *)((sys)->prp))->t )
+
+__DZCO_EXPORT dzSysCom dz_sys_ukf_com;
+
 __END_DECLS
 
 #endif /* __DZ_SYS_KF_H__ */

@@ -103,7 +103,10 @@ __DZCO_EXPORT void dzKFDestroy(dzKF *kf);
  *
  * None of them allocates memory.
  * \return
- * dzKFReset() and dzKFPredict() return no value.
+ * dzKFReset() returns no value.
+ *
+ * dzKFPredict() always returns the true value, which is for the compatibility with the other variations
+ * of Kalman filters.
  *
  * dzKFCorrect() and dzKFUpdate() return the true value if they succeed in the correction. If the
  * covariance of the innovation is not positive definite, they return the false value, where the
@@ -112,7 +115,7 @@ __DZCO_EXPORT void dzKFDestroy(dzKF *kf);
  * They do not check the sizes of the given vectors.
  */
 __DZCO_EXPORT void dzKFReset(dzKF *kf);
-__DZCO_EXPORT void dzKFPredict(dzKF *kf, const zVec input, double dt);
+__DZCO_EXPORT bool dzKFPredict(dzKF *kf, const zVec input, double dt);
 __DZCO_EXPORT bool dzKFCorrect(dzKF *kf, const zVec input, const zVec meas);
 __DZCO_EXPORT bool dzKFUpdate(dzKF *kf, const zVec input, const zVec meas, double dt);
 
