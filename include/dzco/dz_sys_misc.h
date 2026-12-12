@@ -18,12 +18,14 @@ __BEGIN_DECLS
 /*! \brief create and connect inputs of confluenter.
  *
  * dzSysAdderCreate() and dzSysSubtrCreate() create an adder and
- * a subtractor, respectively.
+ * a subtractor with \a n inputs, respectively. \a n has to be two
+ * or more. The subtractor subtracts the second and the following
+ * inputs from the first input.
  * The system created is stored into \a sys.
  * \retval
  * dzSysAdderCreate() and dzSysSubtrCreate() return the null poiter
- * if they fail to allocate internal memory. Otherwise, a pointer
- * \a sys is returned.
+ * if \a n is less than two or they fail to allocate internal memory.
+ * Otherwise, a pointer \a sys is returned.
  */
 __DZCO_EXPORT dzSys *dzSysAdderCreate(dzSys *sys, int n);
 

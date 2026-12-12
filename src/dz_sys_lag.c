@@ -80,7 +80,10 @@ dzSys *dzSysFOLCreate(dzSys *sys, double tc, double gain)
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 2 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 2 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   __dz_sys_fol_tc(sys) = tc;
   __dz_sys_fol_gain(sys) = gain;
   dzSysRefresh( sys );
@@ -205,7 +208,10 @@ dzSys *dzSysSOLCreate(dzSys *sys, double t1, double t2, double damp, double gain
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 7 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 7 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   __dz_sys_sol_t1(sys) = t1;
   __dz_sys_sol_t2(sys) = t2;
   __dz_sys_sol_damp(sys) = damp;
@@ -304,7 +310,10 @@ dzSys *dzSysPCCreate(dzSys *sys, double t1, double t2, double gain)
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 4 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 4 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   __dz_sys_pc_t1(sys) = t1;
   __dz_sys_pc_t2(sys) = t2;
   __dz_sys_pc_gain(sys) = gain;
@@ -399,7 +408,10 @@ dzSys *dzSysAdaptCreate(dzSys *sys, double tc, double base)
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 3 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 3 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   __dz_sys_adapt_tc(sys) = tc;
   __dz_sys_adapt_base(sys) = base;
   dzSysRefresh( sys );

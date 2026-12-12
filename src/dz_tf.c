@@ -348,8 +348,7 @@ dzTF *dzTFFromZTK(dzTF *tf, ZTK *ztk)
   dzTFInit( tf );
   dzTFSetNum( tf, NULL );
   dzTFSetDen( tf, NULL );
-  if( !_ZTKEvalKey( tf, NULL, ztk, __ztk_prp_dztf ) ) return NULL;
-  if( !dzTFNum(tf) || !dzTFDen(tf) ){
+  if( !_ZTKEvalKey( tf, NULL, ztk, __ztk_prp_dztf ) || !dzTFNum(tf) || !dzTFDen(tf) ){
     dzTFDestroy( tf );
     return NULL;
   }

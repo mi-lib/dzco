@@ -197,6 +197,7 @@ int main(int argc, char *argv[])
     plant_update( dzSysInputVal(&nms,0) );
   }
   output( STEP );
+  zVecFree( ref );
   dzSysDestroy( &nms );
   regulator_observer_destroy();
   return 0;

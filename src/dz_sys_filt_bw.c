@@ -198,8 +198,12 @@ dzSys *dzSysBWCreate(dzSys *sys, double cf, uint dim)
   dzSysInit( sys );
   sys->com = &dz_sys_bw_com;
   dzSysAllocInput( sys, 1 );
-  return dzSysInputNum(sys) == 1 &&
-         dzSysAllocOutput( sys, 1 ) &&
-         ( sys->prp = zAlloc( _dzBW, 1 ) ) &&
-         _dzBWCreate( (_dzBW *)sys->prp, cf, dim ) ? sys : NULL;
+  if( dzSysInputNum(sys) != 1 ||
+      !dzSysAllocOutput( sys, 1 ) ||
+      !( sys->prp = zAlloc( _dzBW, 1 ) ) ||
+      !_dzBWCreate( (_dzBW *)sys->prp, cf, dim ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
+  return sys;
 }

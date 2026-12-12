@@ -67,16 +67,19 @@ int main(void)
   dzSysDestroy( &sys2[2] );
   dzSysPCreate( &sys2[2], 0.282 );
   dzSysConnect( &sys2[1], 0, &sys2[2], 0 );
+  dzSysConnect( &sys2[2], 0, &sys2[3], 0 );
   /* phase-lag compensater */
   dzSysDestroy( &sys3[2] );
   dzSysPCCreate( &sys3[2], 37.47, 8.33, 1.0 );
   dzSysConnect( &sys3[1], 0, &sys3[2], 0 );
+  dzSysConnect( &sys3[2], 0, &sys3[3], 0 );
   dzSysSOLCreate( &sol3, 1.0/1.53, 0, 0.5, 1.0 );
   dzSysInputPtr(&sol3,0) = &ref;
   /* phase-lead compensater */
   dzSysDestroy( &sys4[2] );
   dzSysPCCreate( &sys4[2], 0.055, 0.5, 1.0 );
   dzSysConnect( &sys4[1], 0, &sys4[2], 0 );
+  dzSysConnect( &sys4[2], 0, &sys4[3], 0 );
   dzSysSOLCreate( &sol4, 1.0/5.68, 0, 0.5, 1.0 );
   dzSysInputPtr(&sol4,0) = &ref;
 

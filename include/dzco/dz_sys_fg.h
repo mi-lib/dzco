@@ -38,7 +38,10 @@ dzSys *dzSys##Type##Create(dzSys *sys, double amp, double delay, double period)\
   dzSysAllocInput( sys, 1 );\
   if( dzSysInputNum(sys) != 1 ||\
       !dzSysAllocOutput( sys, 1 ) ||\
-      !( sys->prp = zAlloc( double, 4 ) ) ) return NULL;\
+      !( sys->prp = zAlloc( double, 4 ) ) ){\
+    dzSysDefaultDestroy( sys );\
+    return NULL;\
+  }\
   __dz_sys_fg_amp(sys) = amp;\
   __dz_sys_fg_delay(sys) = delay;\
   __dz_sys_fg_period(sys) = period;\

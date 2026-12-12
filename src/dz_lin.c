@@ -523,7 +523,10 @@ static const ZTKPrp __ztk_prp_dzlin[] = {
 dzLin *dzLinFromZTK(dzLin *lin, ZTK *ztk)
 {
   dzLinInit( lin );
-  if( !_ZTKEvalKey( lin, NULL, ztk, __ztk_prp_dzlin ) ) return NULL;
+  if( !_ZTKEvalKey( lin, NULL, ztk, __ztk_prp_dzlin ) ){
+    dzLinDestroy( lin );
+    return NULL;
+  }
   if( !lin->a && !lin->b && !lin->c ) return lin; /* static gain */
   if( !lin->a || !lin->b || !lin->c ){
     dzLinDestroy( lin );
@@ -531,6 +534,7 @@ dzLin *dzLinFromZTK(dzLin *lin, ZTK *ztk)
   }
   if( !_dzLinCheckSize( lin ) ){
     ZRUNERROR( DZ_ERR_LIN_SIZMIS );
+    dzLinDestroy( lin );
     return NULL;
   }
   if( !( lin->x = zVecAlloc( zVecSize(lin->c) ) ) ||

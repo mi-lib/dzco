@@ -92,15 +92,32 @@ static const ZTKPrp __ztk_prp_dzsys[] = {
   { ZTK_KEY_DZCO_SYS_TYPE, 1, _dzSysTypeFromZTK, _dzSysTypeFPrintZTK },
 };
 
+/* a system is left initialized if it fails to be read; _fromZTK of each class does not leave any
+ * allocated workspace if it fails, either. */
 void *dzSysFromZTK(dzSys *sys, ZTK *ztk)
 {
   char *name;
-  if( !_ZTKEvalKey( sys, NULL, ztk, __ztk_prp_dzsys ) ) return NULL;
+
+  dzSysInit( sys );
+  if( !_ZTKEvalKey( sys, NULL, ztk, __ztk_prp_dzsys ) ) goto FAILURE;
+  if( !sys->com ){
+    ZRUNERROR( DZ_ERR_SYS_TYPE_UNSPECIFIED );
+    goto FAILURE;
+  }
   name = zNamePtr(sys);
-  zNameSetPtr( sys, NULL );
-  if( !sys->com || !sys->com->_fromZTK( sys, ztk ) ) return NULL;
+  zNameSetPtr( sys, NULL ); /* the name is cleared by the constructor called in _fromZTK */
+  if( !sys->com->_fromZTK( sys, ztk ) ){
+    zFree( name );
+    dzSysInit( sys );
+    return NULL;
+  }
   zNameSetPtr( sys, name );
   return sys;
+
+ FAILURE:
+  zNameFree( sys );
+  dzSysInit( sys );
+  return NULL;
 }
 
 void dzSysFPrintZTK(FILE *fp, const dzSys *sys)
@@ -219,14 +236,21 @@ static const ZTKPrp __ztk_prp_tag_dzco_sys[] = {
 /* read the current position of a ZTK file and create an array of systems. */
 dzSysArray *dzSysArrayFromZTK(dzSysArray *sarray, ZTK *ztk)
 {
-  int num_sys;
+  int i, num_sys;
 
+  zArrayInit( sarray );
   if( ( num_sys = ZTKCountTag( ztk, ZTK_TAG_DZCO_SYS ) ) == 0 ){
     ZRUNWARN( DZ_WARN_SYSARRAY_EMPTY );
     return NULL;
   }
   if( !dzSysArrayAlloc( sarray, num_sys ) ) return NULL;
-  _ZTKEvalTag( sarray, NULL, ztk, __ztk_prp_tag_dzco_sys );
+  if( !_ZTKEvalTag( sarray, NULL, ztk, __ztk_prp_tag_dzco_sys ) ){
+    /* destroy systems already created; the others are left initialized. */
+    for( i=0; i<zArraySize(sarray); i++ )
+      if( zArrayElemNC(sarray,i)->com ) dzSysDestroy( zArrayElemNC(sarray,i) );
+    zArrayFree( sarray );
+    return NULL;
+  }
   return sarray;
 }
 
@@ -247,13 +271,14 @@ void dzSysArrayFPrintZTK(FILE *fp, const dzSysArray *arr)
 dzSysArray *dzSysArrayReadZTK(dzSysArray *sarray, const char filename[])
 {
   ZTK ztk;
+  dzSysArray *ret = NULL;
 
   ZTKInit( &ztk );
   zArrayInit( sarray );
   if( ZTKParse( &ztk, filename ) )
-    sarray = dzSysArrayFromZTK( sarray, &ztk );
+    ret = dzSysArrayFromZTK( sarray, &ztk );
   ZTKDestroy( &ztk );
-  return sarray;
+  return ret;
 }
 
 /* write an array of systems to a file in ZTK format. */

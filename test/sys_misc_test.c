@@ -44,7 +44,7 @@ bool assert_limiter(dzSys *limiter, double *v)
 
 int main(void)
 {
-  dzSys adder, subtr, limiter;
+  dzSys adder, subtr, limiter, sys_invalid;
   double v1, v2, v3;
 
   zRandInit();
@@ -65,6 +65,10 @@ int main(void)
   zAssert( dzSysAdderCreate, assert_adder( &adder, &v1, &v2, &v3 ) );
   zAssert( dzSysSubtrCreate, assert_subtr( &subtr, &v1, &v2, &v3 ) );
   zAssert( dzSysLimitCreate, assert_limiter( &limiter, &v1 ) );
+  eprintf( "(error messages about invalid numbers of inputs are expected to follow.)\n" );
+  zAssert( dzSysAdderCreate + dzSysSubtrCreate (invalid number of inputs),
+    !dzSysAdderCreate( &sys_invalid, 1 ) && !dzSysAdderCreate( &sys_invalid, 0 ) && !dzSysAdderCreate( &sys_invalid, -1 ) &&
+    !dzSysSubtrCreate( &sys_invalid, 1 ) && !dzSysSubtrCreate( &sys_invalid, 0 ) && !dzSysSubtrCreate( &sys_invalid, -1 ) );
 
   dzSysDestroy( &adder );
   dzSysDestroy( &subtr );

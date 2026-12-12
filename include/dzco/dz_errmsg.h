@@ -40,6 +40,7 @@
 #define DZ_ERR_IDENT_LAG_UNTRIGERRED   "trigger not found."
 
 #define DZ_ERR_SYS_TYPE_UNSPECIFIED    "type not specified."
+#define DZ_ERR_SYS_MI_INVALID_INPUTNUM "invalid number of inputs %d specified, which has to be two or more."
 
 #define DZ_ERR_SYS_TF_UNABLE_CONV      "unable to convert a linear system to a transfer function."
 

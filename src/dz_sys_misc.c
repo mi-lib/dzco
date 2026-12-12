@@ -41,7 +41,7 @@ static zVec _dzSysAdderUpdate(dzSys *sys, double dt)
 
 static dzSys *_dzSysAdderFromZTK(dzSys *sys, ZTK *ztk)
 {
-  int n;
+  int n = 2;
   if( !_ZTKEvalKey( &n, NULL, ztk, __ztk_prp_dzsys_mi ) ) return NULL;
   return dzSysAdderCreate( sys, n );
 }
@@ -58,10 +58,18 @@ dzSysCom dz_sys_adder_com = {
 /* create an adder. */
 dzSys *dzSysAdderCreate(dzSys *sys, int n)
 {
+  if( n < 2 ){
+    ZRUNERROR( DZ_ERR_SYS_MI_INVALID_INPUTNUM, n );
+    return NULL;
+  }
   dzSysInit( sys );
   sys->com = &dz_sys_adder_com;
   dzSysAllocInput( sys, n );
-  return dzSysInputNum(sys) == n && dzSysAllocOutput( sys, 1 ) ? sys : NULL;
+  if( dzSysInputNum(sys) != n || !dzSysAllocOutput( sys, 1 ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
+  return sys;
 }
 
 /* ********************************************************** */
@@ -80,7 +88,7 @@ static zVec _dzSysSubtrUpdate(dzSys *sys, double dt)
 
 static dzSys *_dzSysSubtrFromZTK(dzSys *sys, ZTK *ztk)
 {
-  int n;
+  int n = 2;
   if( !_ZTKEvalKey( &n, NULL, ztk, __ztk_prp_dzsys_mi ) ) return NULL;
   return dzSysSubtrCreate( sys, n );
 }
@@ -97,10 +105,18 @@ dzSysCom dz_sys_subtr_com = {
 /* create a subtractor. */
 dzSys *dzSysSubtrCreate(dzSys *sys, int n)
 {
+  if( n < 2 ){
+    ZRUNERROR( DZ_ERR_SYS_MI_INVALID_INPUTNUM, n );
+    return NULL;
+  }
   dzSysInit( sys );
   sys->com = &dz_sys_subtr_com;
   dzSysAllocInput( sys, n );
-  return dzSysInputNum(sys) == n && dzSysAllocOutput( sys, 1 ) ? sys : NULL;
+  if( dzSysInputNum(sys) != n || !dzSysAllocOutput( sys, 1 ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
+  return sys;
 }
 
 /* ********************************************************** */
@@ -142,7 +158,7 @@ static const ZTKPrp __ztk_prp_dzsys_limit[] = {
 
 static dzSys *_dzSysLimitFromZTK(dzSys *sys, ZTK *ztk)
 {
-  double val[2];
+  double val[] = { -HUGE_VAL, HUGE_VAL };
   if( !_ZTKEvalKey( val, NULL, ztk, __ztk_prp_dzsys_limit ) ) return NULL;
   return dzSysLimitCreate( sys, val[0], val[1] );
 }
@@ -169,7 +185,10 @@ dzSys *dzSysLimitCreate(dzSys *sys, double min, double max)
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 2 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 2 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   __dz_sys_limit_min(sys) = zMin( max, min );
   __dz_sys_limit_max(sys) = zMax( max, min );
   return sys;

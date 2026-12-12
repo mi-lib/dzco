@@ -144,6 +144,11 @@ __DZCO_EXPORT void dzSysChain(int n, ...);
 #define ZTK_KEY_DZCO_SYS_FORGETTINGFACTOR "forgettingfactor"
 #define ZTK_KEY_DZCO_SYS_DIM              "dim"
 
+/*! \brief read a system from the current position of a ZTK file.
+ *
+ * dzSysFromZTK() creates a system \a sys of the type specified in \a ztk. If it fails, \a sys is left
+ * initialized, and the null pointer is returned. Otherwise, \a sys is returned.
+ */
 __DZCO_EXPORT void *dzSysFromZTK(dzSys *sys, ZTK *ztk);
 
 __DZCO_EXPORT void dzSysFPrintZTK(FILE *fp, const dzSys *sys);
@@ -168,12 +173,21 @@ __DZCO_EXPORT dzSys *dzSysArrayNameFind(dzSysArray *arr, const char *name);
 /*! \brief update all systems of an array. */
 __DZCO_EXPORT void dzSysArrayUpdate(dzSysArray *arr, double dt);
 
-/*! \brief read the current position of a ZTK file and create an array of systems. */
+/*! \brief read the current position of a ZTK file and create an array of systems.
+ *
+ * dzSysArrayFromZTK() reads systems and their connections from \a ztk, and creates an array \a sarray.
+ * If it fails to read any of the systems or connections, it destroys all the systems already created,
+ * leaves \a sarray empty, and returns the null pointer. Otherwise, it returns \a sarray.
+ */
 __DZCO_EXPORT dzSysArray *dzSysArrayFromZTK(dzSysArray *sarray, ZTK *ztk);
 /*! \brief print an array of systems to the current position of a ZTK file. */
 __DZCO_EXPORT void dzSysArrayFPrintZTK(FILE *fp, const dzSysArray *sys);
 
-/*! \brief read a ZTK file and create an array of systems. */
+/*! \brief read a ZTK file and create an array of systems.
+ *
+ * dzSysArrayReadZTK() reads a ZTK file \a filename, and creates an array of systems \a sarray in the same
+ * way with dzSysArrayFromZTK(). It returns the null pointer if it fails, or \a sarray otherwise.
+ */
 __DZCO_EXPORT dzSysArray *dzSysArrayReadZTK(dzSysArray *sarray, const char filename[]);
 /*! \brief write an array of systems to a file in ZTK format. */
 __DZCO_EXPORT bool dzSysArrayWriteZTK(const dzSysArray *sarray, const char filename[]);

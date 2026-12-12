@@ -61,7 +61,10 @@ dzSys *dzSysPCreate(dzSys *sys, double gain)
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 1 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 1 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   dzSysPSetGain( sys, gain );
   return sys;
 }
@@ -144,7 +147,10 @@ dzSys *dzSysICreate(dzSys *sys, double gain, double fgt)
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 3 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 3 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   __dz_sys_i_gain(sys) = gain;
   __dz_sys_i_fgt(sys) = fgt;
   dzSysRefresh( sys );
@@ -244,7 +250,10 @@ dzSys *dzSysDCreate(dzSys *sys, double gain, double tc)
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 3 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 3 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   dzSysDSetGain( sys, gain );
   dzSysDSetTC( sys, tc );
   dzSysRefresh( sys );
@@ -371,7 +380,10 @@ dzSys *dzSysPIDCreate(dzSys *sys, double kp, double ki, double kd, double tc, do
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 7 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 7 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   __dz_sys_pid_pgain(sys) = kp;
   __dz_sys_pid_igain(sys) = ki;
   __dz_sys_pid_dgain(sys) = kd;
@@ -511,7 +523,10 @@ dzSys *dzSysQPDCreate(dzSys *sys, double kp, double kd, double eps)
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 8 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 8 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   __dz_sys_qpd_kq1(sys) = 2 * ( 1 - eps ) * kp;
   __dz_sys_qpd_kq2(sys) = 0.5 * ( 3 - 2 * eps ) / ( 1 - eps );
   __dz_sys_qpd_goal(sys) = 0.0;

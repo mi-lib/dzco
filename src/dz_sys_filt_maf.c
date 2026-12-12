@@ -86,7 +86,10 @@ dzSys *dzSysMAFCreate(dzSys *sys, double ff)
   dzSysAllocInput( sys, 1 );
   if( dzSysInputNum(sys) != 1 ||
       !dzSysAllocOutput( sys, 1 ) ||
-      !( sys->prp = zAlloc( double, 2 ) ) ) return NULL;
+      !( sys->prp = zAlloc( double, 2 ) ) ){
+    dzSysDefaultDestroy( sys );
+    return NULL;
+  }
   __dz_sys_maf_ff(sys) = ff;
   dzSysRefresh( sys );
   return sys;
