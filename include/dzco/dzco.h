@@ -11,7 +11,7 @@
  - linear system (vector-matrix form)
  - general linear system
  - general nonlinear system
- - Kalman filter
+ - Kalman filter and extended Kalman filter
  - lag system
  - PID controller
  - miscellanies (adder, subtractor, limiter)

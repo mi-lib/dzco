@@ -87,17 +87,18 @@ void assert_mimo_decoupled(void)
     r = zRandF( 0.1, 10 );
     create_scalar_kf( &kfs[k], a, q, r );
     zMatSetElemNC( dzKFInitCov(&kfs[k]), 0, 0, zRandF( 0.1, 10 ) );
-    zVecSetElemNC( dzKFInitState(&kfs[k]), 0, zRandF( -1, 1 ) );
     dzKFReset( &kfs[k] );
+    zVecSetElemNC( dzKFState(&kfs[k]), 0, zRandF( -1, 1 ) );
     zMatSetElemNC( dzKFLin(&kf)->a, k, k, a );
     zMatSetElemNC( dzKFLin(&kf)->b, k, k, 1 );
     zMatSetElemNC( dzKFLin(&kf)->c, k, k, 1 );
     zMatSetElemNC( dzKFProcNoiseCov(&kf), k, k, q );
     zMatSetElemNC( dzKFMeasNoiseCov(&kf), k, k, r );
     zMatSetElemNC( dzKFInitCov(&kf), k, k, zMatElemNC(dzKFInitCov(&kfs[k]),0,0) );
-    zVecSetElemNC( dzKFInitState(&kf), k, zVecElemNC(dzKFInitState(&kfs[k]),0) );
   }
   dzKFReset( &kf );
+  for( k=0; k<2; k++ )
+    zVecSetElemNC( dzKFState(&kf), k, zVecElemNC(dzKFState(&kfs[k]),0) );
   u = zVecAlloc( 2 );
   y = zVecAlloc( 2 );
   us = zVecAlloc( 1 );
@@ -248,8 +249,8 @@ void assert_correct_fail(void)
 
   create_scalar_kf( &kf, -1, 0, 0 );
   zMatZero( dzKFInitCov(&kf) );
-  zVecSetElemNC( dzKFInitState(&kf), 0, 1.0 );
   dzKFReset( &kf );
+  zVecSetElemNC( dzKFState(&kf), 0, 1.0 );
   u = zVecAlloc( 1 );
   y = zVecCreateList( 1, 5.0 );
   x = zVecClone( dzKFState(&kf) );
@@ -275,7 +276,7 @@ void assert_alloc(void)
   zMatIdent( ident );
   result_default = dzKFAlloc( &kf, 3, 2, 1 ) &&
     zVecIsTiny( dzKFState(&kf) ) && zMatEqual( dzKFCov(&kf), ident, 0 ) &&
-    zVecIsTiny( dzKFInitState(&kf) ) && zMatEqual( dzKFInitCov(&kf), ident, 0 ) &&
+    zMatEqual( dzKFInitCov(&kf), ident, 0 ) &&
     zMatIsTiny( dzKFProcNoiseCov(&kf) ) &&
     zMatRowSizeNC(dzKFMeasNoiseCov(&kf)) == 1 && zMatElemNC(dzKFMeasNoiseCov(&kf),0,0) == 1 &&
     dzKFDim(&kf) == 3 && dzKFInputSize(&kf) == 2 && dzKFMeasSize(&kf) == 1;
@@ -292,7 +293,7 @@ void assert_alloc(void)
 
 /* systems */
 
-#define KF_VALID "name: kf\ntype: kalmanfilter\na: ( 2, 2 ) { 0, 1, -4, -1 }\nb: ( 2, 1 ) { 0, 1 }\nc: ( 1, 2 ) { 1, 0 }\nq: ( 2, 2 ) { 0.5, 0, 0, 2 }\nr: ( 1, 1 ) { 0.1 }\n"
+#define KF_VALID "name: kf\ntype: KF\na: ( 2, 2 ) { 0, 1, -4, -1 }\nb: ( 2, 1 ) { 0, 1 }\nc: ( 1, 2 ) { 1, 0 }\nq: ( 2, 2 ) { 0.5, 0, 0, 2 }\nr: ( 1, 1 ) { 0.1 }\n"
 
 bool write_ztk(const char *str)
 {
@@ -340,7 +341,7 @@ void assert_ztk(void)
     zMatElemNC(dzKFProcNoiseCov(kf),1,1) == 2.0 && zMatElemNC(dzKFMeasNoiseCov(kf),0,0) == 0.1 &&
     zMatElemNC(dzKFInitCov(kf),0,0) == 1.0 && zMatElemNC(dzKFInitCov(kf),0,1) == 0.0;
   dzSysDestroy( &sys );
-  result_default = read_sys( &sys, "name: kf\ntype: kalmanfilter\na: ( 1, 1 ) { -1 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 1 ) { 1 }\n" ) &&
+  result_default = read_sys( &sys, "name: kf\ntype: KF\na: ( 1, 1 ) { -1 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 1 ) { 1 }\n" ) &&
     zMatIsTiny( dzKFProcNoiseCov(dzSysKF(&sys)) ) && zMatElemNC(dzKFMeasNoiseCov(dzSysKF(&sys)),0,0) == 1.0;
   dzSysDestroy( &sys );
   /* write and read */
@@ -357,10 +358,10 @@ void assert_ztk(void)
   }
   eprintf( "(error messages about invalid Kalman filters are expected to follow.)\n" );
   result_fail =
-    check_sys_fail( "name: kf\ntype: kalmanfilter\nd: ( 1, 1 ) { 1 }\n" ) && /* zero-dimensional */
-    check_sys_fail( "name: kf\ntype: kalmanfilter\na: ( 1, 1 ) { -1 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 1 ) { 1 }\nq: ( 2, 2 ) { 1, 0, 0, 1 }\n" ) && /* size mismatch of q */
-    check_sys_fail( "name: kf\ntype: kalmanfilter\na: ( 1, 1 ) { -1 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 1 ) { 1 }\nr: ( 1, 2 ) { 1, 0 }\n" ) && /* size mismatch of r */
-    check_sys_fail( "name: kf\ntype: kalmanfilter\na: ( 1, 1 ) { -1 }\n" ); /* b and c lacking */
+    check_sys_fail( "name: kf\ntype: KF\nd: ( 1, 1 ) { 1 }\n" ) && /* zero-dimensional */
+    check_sys_fail( "name: kf\ntype: KF\na: ( 1, 1 ) { -1 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 1 ) { 1 }\nq: ( 2, 2 ) { 1, 0, 0, 1 }\n" ) && /* size mismatch of q */
+    check_sys_fail( "name: kf\ntype: KF\na: ( 1, 1 ) { -1 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 1 ) { 1 }\nr: ( 1, 2 ) { 1, 0 }\n" ) && /* size mismatch of r */
+    check_sys_fail( "name: kf\ntype: KF\na: ( 1, 1 ) { -1 }\n" ); /* b and c lacking */
   remove( ZTKFILE );
   zAssert( dzSysFromZTK (Kalman filter), result_read );
   zAssert( dzSysFromZTK (Kalman filter with the default covariances), result_default );
