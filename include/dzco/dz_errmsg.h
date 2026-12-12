@@ -41,6 +41,10 @@
 #define DZ_ERR_LIN_NOT_SINGLEOUTPUT    "not a single-output linear system."
 #define DZ_ERR_LIN_LACKMAT             "system matrices lacking; a, b and c have to be all specified, or d has to be specified for a static gain."
 
+#define DZ_ERR_KF_INVALID_SIZE         "invalid dimension %d and measurement size %d specified, which have to be positive."
+#define DZ_ERR_KF_SIZMIS               "size mismatch of a covariance matrix (%d x %d), which has to be %d x %d."
+#define DZ_ERR_KF_INNOVCOV_NOT_PD      "covariance of the innovation not positive definite."
+
 #define DZ_ERR_IDENT_LAG_UNTRIGERRED   "trigger not found."
 
 #define DZ_ERR_SYS_TYPE_UNSPECIFIED    "type not specified."

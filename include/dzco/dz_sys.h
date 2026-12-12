@@ -201,6 +201,7 @@ __END_DECLS
 #include <dzco/dz_sys_lag.h>  /* first-order and second-order lag systems */
 #include <dzco/dz_sys_lin.h>  /* linear systems */
 #include <dzco/dz_sys_tf.h>   /* transfer function by polynomial rational expression */
+#include <dzco/dz_sys_kf.h>   /* Kalman filter */
 
 #include <dzco/dz_sys_filt_maf.h> /* moving-average filter */
 #include <dzco/dz_sys_filt_bw.h>  /* Butterworth filter */
@@ -217,6 +218,7 @@ __BEGIN_DECLS
     &dz_sys_fol_com, &dz_sys_sol_com, &dz_sys_pc_com, &dz_sys_adapt_com,\
     &dz_sys_lin_com,\
     &dz_sys_tf_com,\
+    &dz_sys_kf_com,\
     &dz_sys_maf_com, &dz_sys_bw_com,\
     &dz_sys_step_com, &dz_sys_ramp_com, &dz_sys_sine_com, &dz_sys_whitenoise_com,\
     NULL,\
