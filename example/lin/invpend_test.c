@@ -55,27 +55,25 @@ void nominal_model_create(void)
 {
   dzLin *nm;
 
-  dzSysLinAlloc( &nms, DIM );
+  dzSysLinAlloc( &nms, DIM, 1, 1 );
   nm = dzSysLin(&nms);
   /* transition matrix */
   zMatSetElem( nm->a, 0, 2, 1 );
   zMatSetElem( nm->a, 1, 3, 1 );
   zMatSetElem( nm->a, 2, 1, -m*G/M );
   zMatSetElem( nm->a, 3, 1, (M+m)*G/(M*L) );
-  /* input coefficient vector */
-  zVecSetElem( nm->b, 2, 1.0/M );
-  zVecSetElem( nm->b, 3,-1.0/(M*L) );
-  /* output coefficient vector */
-  zVecSetElem( nm->c, 0, 1 );
-  zVecSetElem( nm->c, 1, L );
-  /* output transfer coefficient */
-  nm->d = 0;
+  /* input coefficient matrix */
+  zMatSetElem( nm->b, 2, 0, 1.0/M );
+  zMatSetElem( nm->b, 3, 0,-1.0/(M*L) );
+  /* output coefficient matrix */
+  zMatSetElem( nm->c, 0, 0, 1 );
+  zMatSetElem( nm->c, 0, 1, L );
   /* dummy input variable */
   dzSysInputPtr(&nms,0) = &input;
 }
 
 /* regulator & observer gains */
-zVec opt_gain, obs_gain;
+zMat opt_gain, obs_gain;
 
 #define Q1  5.0  /* weight for position regulation */
 #define Q2 10.0  /* weight for velocity regulation */
@@ -83,14 +81,14 @@ zVec opt_gain, obs_gain;
 
 void regulator_create(void)
 {
-  zVec q;
-  double r;
+  zVec q, r;
 
   q = zVecCreateList( DIM, Q1, Q1, Q2, Q2 );
-  r = R;
-  opt_gain = zVecAlloc( DIM );
+  r = zVecCreateList( 1, R );
+  opt_gain = zMatAlloc( 1, DIM );
   if( !dzLinLQR( dzSysLin(&nms), q, r, opt_gain ) ) exit( 1 );
   zVecFree( q );
+  zVecFree( r );
 }
 
 /* poles of the observer */
@@ -104,15 +102,15 @@ void observer_create(void)
   zVec pole;
 
   pole = zVecCreateList( DIM, P1, P2, P3, P4 );
-  obs_gain = zVecAlloc( DIM );
+  obs_gain = zMatAlloc( DIM, 1 );
   if( !dzLinCreateObs( dzSysLin(&nms), pole, obs_gain ) ) exit( 1 );
   zVecFree( pole );
 }
 
 void regulator_observer_destroy(void)
 {
-  zVecFree( opt_gain );
-  zVecFree( obs_gain );
+  zMatFree( opt_gain );
+  zMatFree( obs_gain );
 }
 
 /* forward dynamics simulation with detailed nonlinear plant model */
@@ -180,7 +178,7 @@ void output(int i)
 int main(int argc, char *argv[])
 {
   int i;
-  zVec ref;
+  zVec ref, u, e;
 
   nominal_model_create();
   regulator_create();
@@ -188,16 +186,21 @@ int main(int argc, char *argv[])
   plant_init( argc > 1 ? atof(argv[1]) : THETA0 );
   ref = zVecCreateList( 4, 0.0, 0.0, 0.0, 0.0 );
   if( argc > 2 ) zVecSetElem( ref, 0, atof(argv[2]) );
+  u = zVecAlloc( 1 );
+  e = zVecAlloc( 1 );
   for( i=0; i<STEP; i++ ){
     output( i );
-    input = dzLinStateFeedback( dzSysLin(&nms), ref, opt_gain );
-    dzSysOutputVal(&nms,0) = dzLinOutput( dzSysLin(&nms), dzSysInputVal(&nms,0) );
+    input = zVecElemNC( dzLinStateFeedback( dzSysLin(&nms), ref, opt_gain, u ), 0 );
+    dzLinOutput( dzSysLin(&nms), u, dzSysOutput(&nms) );
     plant_output();
-    dzLinObsUpdate( dzSysLin(&nms), obs_gain, dzSysInputVal(&nms,0), dzSysOutputVal(&nms,0)-xt, DT );
-    plant_update( dzSysInputVal(&nms,0) );
+    zVecSetElemNC( e, 0, dzSysOutputVal(&nms,0) - xt );
+    dzLinObsUpdate( dzSysLin(&nms), obs_gain, u, e, DT );
+    plant_update( input );
   }
   output( STEP );
   zVecFree( ref );
+  zVecFree( u );
+  zVecFree( e );
   dzSysDestroy( &nms );
   regulator_observer_destroy();
   return 0;

@@ -36,6 +36,10 @@
 #define DZ_ERR_LIN_SIZMIS              "size mismatch of system matrices."
 #define DZ_ERR_LIN_NEGATIVEDIM         "negative dimension %d specified."
 #define DZ_ERR_LIN_ZERODIM             "zero-dimensional linear system, which is just a static gain."
+#define DZ_ERR_LIN_INVALID_IOSIZE      "invalid input size %d and output size %d specified, which have to be positive."
+#define DZ_ERR_LIN_NOT_SINGLEINPUT     "not a single-input linear system."
+#define DZ_ERR_LIN_NOT_SINGLEOUTPUT    "not a single-output linear system."
+#define DZ_ERR_LIN_LACKMAT             "system matrices lacking; a, b and c have to be all specified, or d has to be specified for a static gain."
 
 #define DZ_ERR_IDENT_LAG_UNTRIGERRED   "trigger not found."
 

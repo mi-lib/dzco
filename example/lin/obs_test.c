@@ -10,12 +10,11 @@ void set_sl(dzLin *lin)
 {
   zMatSetElem( lin->a, 0, 1, 1 );
   zMatSetElem( lin->a, 1, 1,-1 );
-  zVecSetElem( lin->b, 1, 1 );
-  zVecSetElem( lin->c, 0, 1 );
-  lin->d = 0;
+  zMatSetElem( lin->b, 1, 0, 1 );
+  zMatSetElem( lin->c, 0, 0, 1 );
 }
 
-void create_obs(dzLin *lin, zVec k)
+void create_obs(dzLin *lin, zMat k)
 {
   zVec pole;
 
@@ -37,24 +36,31 @@ int main(int argc, char *argv[])
   dzSys sys;
   double input = 1.0;
   int i;
-  zVec k; /* observer gain */
+  zMat k; /* observer gain */
+  zVec u, y, e;
 
-  dzSysLinAlloc( &sys, DIM );
+  dzSysLinAlloc( &sys, DIM, 1, 1 );
   set_sl( dzSysLin(&sys) );
-  dzLinAlloc( &sl2, DIM ); /* observer */
+  dzLinAlloc( &sl2, DIM, 1, 1 ); /* observer */
   set_sl( &sl2 );
   dzSysInputPtr(&sys,0) = &input;
-  k = zVecAlloc( DIM );
+  k = zMatAlloc( DIM, 1 );
+  u = zVecCreateList( 1, input );
+  y = zVecAlloc( 1 );
+  e = zVecAlloc( 1 );
   create_obs( &sl2, k ); /* answer = [8 12] */
   zVecSetElem( sl2.x, 1, 1.0 );
 
   for( i=0; i<STEP; i++ ){
     output( dzSysLin(&sys), &sl2 );
     dzSysUpdate( &sys, DT );
-    dzLinObsUpdate( &sl2, k, dzSysInputVal(&sys,0), dzLinOutput(&sl2,dzSysInputVal(&sys,0))-dzSysOutputVal(&sys,0), DT );
+    dzLinOutput( &sl2, u, y );
+    zVecSub( y, dzSysOutput(&sys), e );
+    dzLinObsUpdate( &sl2, k, u, e, DT );
   }
   dzSysDestroy( &sys );
   dzLinDestroy( &sl2 );
-  zVecFree( k );
+  zMatFree( k );
+  zVecFreeAtOnce( 3, u, y, e );
   return 0;
 }

@@ -25,13 +25,31 @@ dzSys *create_lin(dzSys *sys)
 {
   dzLin *lin;
 
-  if( !dzSysLinAlloc( sys, 2 ) ) return NULL;
+  if( !dzSysLinAlloc( sys, 2, 1, 1 ) ) return NULL;
   lin = dzSysLin(sys);
   zMatSetElemNC( lin->a, 0, 1, 1.0 );
   zMatSetElemNC( lin->a, 1, 0,-2.0 );
   zMatSetElemNC( lin->a, 1, 1,-3.0 );
-  zVecSetElemNC( lin->b, 1, 1.0 );
-  zVecSetElemNC( lin->c, 0, 1.0 );
+  zMatSetElemNC( lin->b, 1, 0, 1.0 );
+  zMatSetElemNC( lin->c, 0, 0, 1.0 );
+  return sys;
+}
+
+/* a linear system with multiple inputs and outputs */
+dzSys *create_lin_mimo(dzSys *sys)
+{
+  dzLin *lin;
+
+  if( !dzSysLinAlloc( sys, 2, 2, 3 ) ) return NULL;
+  lin = dzSysLin(sys);
+  zMatSetElemNC( lin->a, 0, 1, 1.0 );
+  zMatSetElemNC( lin->a, 1, 0,-2.0 );
+  zMatSetElemNC( lin->a, 1, 1,-3.0 );
+  zMatSetElemNC( lin->b, 1, 0, 1.0 );
+  zMatSetElemNC( lin->b, 0, 1, 1.0 );
+  zMatSetElemNC( lin->c, 0, 0, 1.0 );
+  zMatSetElemNC( lin->c, 1, 1, 1.0 );
+  zMatSetElemNC( lin->d, 2, 1, 1.0 );
   return sys;
 }
 
@@ -43,7 +61,7 @@ dzSys *create_lin_from_tf(dzSys *sys)
   if( !dzTFAlloc( &tf, 0, 2 ) ) return NULL;
   dzTFSetNumList( &tf, 1.0 );
   dzTFSetDenList( &tf, 2.0, 3.0, 1.0 );
-  if( !dzSysLinAlloc( sys, -1 ) || !dzTF2LinCtrlCanon( &tf, dzSysLin(sys) ) ) sys = NULL;
+  if( !dzSysLinAlloc( sys, -1, 1, 1 ) || !dzTF2LinCtrlCanon( &tf, dzSysLin(sys) ) ) sys = NULL;
   dzTFDestroy( &tf );
   return sys;
 }
@@ -59,8 +77,8 @@ dzSys *create_tf(dzSys *sys)
 /* a static gain */
 dzSys *create_lin_gain(dzSys *sys)
 {
-  if( !dzSysLinAlloc( sys, 0 ) ) return NULL;
-  dzSysLin(sys)->d = 2.0;
+  if( !dzSysLinAlloc( sys, 0, 1, 1 ) ) return NULL;
+  zMatSetElemNC( dzSysLin(sys)->d, 0, 0, 2.0 );
   return sys;
 }
 
@@ -100,19 +118,21 @@ void assert_destroy(void)
 {
   dzSys sys;
   double in;
-  bool result_lin, result_lin_tf, result_tf, result_lin_gain, result_tf_gain, result_empty, result_bw_odd, result_bw_even;
+  bool result_lin, result_lin_mimo, result_lin_tf, result_tf, result_lin_gain, result_tf_gain, result_empty, result_bw_odd, result_bw_even;
 
   result_lin = create_lin( &sys ) && check_destroy( &sys, &in );
+  result_lin_mimo = create_lin_mimo( &sys ) && check_destroy( &sys, &in );
   result_lin_tf = create_lin_from_tf( &sys ) && check_destroy( &sys, &in );
   result_tf = create_tf( &sys ) && check_destroy( &sys, &in );
   result_lin_gain = create_lin_gain( &sys ) && check_gain( &sys, 2.0 ) && check_destroy( &sys, &in );
   result_tf_gain = create_tf_gain( &sys ) && check_gain( &sys, 2.0 ) && check_destroy( &sys, &in );
   /* empty instances not created afterward */
-  result_empty = dzSysLinAlloc( &sys, -1 ) && check_gain( &sys, 0 ) && check_destroy( &sys, &in ) &&
+  result_empty = dzSysLinAlloc( &sys, -1, 1, 1 ) && check_gain( &sys, 0 ) && check_destroy( &sys, &in ) &&
                  dzSysTFAlloc( &sys, -1, -1 ) && check_gain( &sys, 0 ) && check_destroy( &sys, &in );
   result_bw_odd = create_bw( &sys, 3 ) && check_destroy( &sys, &in );
   result_bw_even = create_bw( &sys, 4 ) && check_destroy( &sys, &in );
   zAssert( dzSysDestroy (linear system), result_lin );
+  zAssert( dzSysDestroy (linear system with multiple inputs and outputs), result_lin_mimo );
   zAssert( dzSysDestroy (linear system converted from a transfer function), result_lin_tf );
   zAssert( dzSysDestroy (transfer function), result_tf );
   zAssert( dzSysDestroy (static gain of linear system), result_lin_gain );

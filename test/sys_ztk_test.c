@@ -4,7 +4,8 @@
 
 #define ZTKFILE "sys_ztk_test.ztk"
 
-#define LIN_VALID "name: lin\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: 2 { 0, 1 }\nc: 2 { 1, 0 }\nd: 0\n"
+#define LIN_VALID "name: lin\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 2, 1 ) { 0, 1 }\nc: ( 1, 2 ) { 1, 0 }\nd: ( 1, 1 ) { 0 }\n"
+#define LIN_MIMO  "name: mimo\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 2, 2 ) { 0, 1, 1, 0 }\nc: ( 3, 2 ) { 1, 0, 0, 1, 1, 1 }\nd: ( 3, 2 ) { 0, 0, 0, 0, 0, 2 }\n"
 #define TF_VALID  "name: tf\ntype: tf\nnum: 0 { 1 }\nden: 2 { 2 3 1 }\n"
 #define SUB_VALID "name: sub\ntype: subtr\nin: 2\n"
 
@@ -102,14 +103,20 @@ void assert_sys(void)
 
   result_valid = read_sys( &sys, LIN_VALID ) && strcmp( zNamePtr(&sys), "lin" ) == 0;
   dzSysDestroy( &sys );
+  result_valid = result_valid && read_sys( &sys, LIN_MIMO ) &&
+                 dzSysInputNum(&sys) == 2 && dzSysOutputNum(&sys) == 3 &&
+                 dzLinInputSize(dzSysLin(&sys)) == 2 && dzLinOutputSize(dzSysLin(&sys)) == 3;
+  dzSysDestroy( &sys );
   result_valid = result_valid && read_sys( &sys, TF_VALID ) && strcmp( zNamePtr(&sys), "tf" ) == 0;
   dzSysDestroy( &sys );
   eprintf( "(error messages about invalid systems are expected to follow.)\n" );
   result_fail =
     check_sys_fail( "name: unknown\ntype: unknown\n" ) &&                        /* unknown type */
     check_sys_fail( "name: notype\ngain: 1.0\n" ) &&                             /* no type */
-    check_sys_fail( "name: lin\ntype: lin\na: ( 1, 1 ) { -1 }\nd: 2.0\n" ) &&    /* b and c lacking */
-    check_sys_fail( "name: lin\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: 1 { 1 }\nc: 2 { 1, 0 }\n" ) && /* size mismatch */
+    check_sys_fail( "name: lin\ntype: lin\na: ( 1, 1 ) { -1 }\nd: ( 1, 1 ) { 2 }\n" ) && /* b and c lacking */
+    check_sys_fail( "name: lin\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 2 ) { 1, 0 }\n" ) && /* size mismatch of b */
+    check_sys_fail( "name: lin\ntype: lin\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 2, 1 ) { 0, 1 }\nc: ( 1, 2 ) { 1, 0 }\nd: ( 2, 1 ) { 0, 0 }\n" ) && /* size mismatch of d */
+    check_sys_fail( "name: lin\ntype: lin\n" ) &&                                /* no matrix */
     check_sys_fail( "name: tf\ntype: tf\nnum: 0 { 1 }\n" ) &&                    /* denominator lacking */
     check_sys_fail( "name: tf\ntype: tf\nnum: 3 { 1 1 1 1 }\nden: 1 { 1 1 }\n" ) && /* non-proper */
     check_sys_fail( "name: sol\ntype: SOL\nt1: 0\n" ) &&                         /* too short time constant */
@@ -131,10 +138,10 @@ void assert_lin_tf(void)
   bool result_lin = false, result_tf = false;
 
   eprintf( "(an error message about size mismatch is expected to follow.)\n" );
-  write_ztk( "[lin]\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: 1 { 1 }\nc: 2 { 1, 0 }\n" );
+  write_ztk( "[lin]\na: ( 2, 2 ) { 0, 1, -2, -3 }\nb: ( 1, 1 ) { 1 }\nc: ( 1, 2 ) { 1, 0 }\n" );
   ZTKInit( &ztk );
   if( ZTKParse( &ztk, ZTKFILE ) && ZTKTagRewind( &ztk ) )
-    result_lin = !dzLinFromZTK( &lin, &ztk ) && !lin.a && !lin.b && !lin.c && !lin.x;
+    result_lin = !dzLinFromZTK( &lin, &ztk ) && !lin.a && !lin.b && !lin.c && !lin.d && !lin.x;
   ZTKDestroy( &ztk );
   write_ztk( "[tf]\nnum: 1 { 1 2 }\n" );
   ZTKInit( &ztk );
@@ -191,9 +198,30 @@ void assert_array(void)
   zAssert( dzSysArrayReadZTK (invalid systems or connections), result_fail );
 }
 
+/* a linear system with multiple inputs and outputs is written and read again. */
+void assert_lin_mimo_write_read(void)
+{
+  dzSysArray arr, arr2;
+  bool result = false;
+
+  write_ztk( "[dzco::sys]\n" LIN_MIMO );
+  if( dzSysArrayReadZTK( &arr, ZTKFILE ) ){
+    if( dzSysArrayWriteZTK( &arr, ZTKFILE ) && dzSysArrayReadZTK( &arr2, ZTKFILE ) ){
+      result = zArraySize(&arr2) == 1 &&
+        dzLinEqual( dzSysLin(zArrayElemNC(&arr,0)), dzSysLin(zArrayElemNC(&arr2,0)) ) &&
+        dzSysInputNum(zArrayElemNC(&arr2,0)) == 2 && dzSysOutputNum(zArrayElemNC(&arr2,0)) == 3;
+      dzSysArrayDestroy( &arr2 );
+    }
+    dzSysArrayDestroy( &arr );
+  }
+  remove( ZTKFILE );
+  zAssert( dzLinFPrintZTK + dzLinFromZTK (multiple inputs and outputs), result );
+}
+
 int main(void)
 {
   assert_sys();
+  assert_lin_mimo_write_read();
   assert_lin_tf();
   assert_array();
   return EXIT_SUCCESS;

@@ -30,7 +30,7 @@ int main(void)
   dzTFSetDenList( dzSysTF(&sys_tf), 1.0, 2*Z*T, T*T );
   dzSysInputPtr(&sys_tf,0) = &ref;
 
-  dzSysLinAlloc( &sys_lin, -1 );
+  dzSysLinAlloc( &sys_lin, -1, 1, 1 );
   dzTF2LinObsCanon( dzSysTF(&sys_tf), dzSysLin(&sys_lin) );
   dzSysInputPtr(&sys_lin,0) = &ref;
   dzSysSOLCreateGeneric( &sys_sol, T*T, 2*Z*T, 1.0, 0.0, 1.0 );

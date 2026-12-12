@@ -11,25 +11,26 @@ void set_sl(dzLin *sl)
   double b[] = { 0, 1 };
   double c[] = { 1, 0 };
   zMatCopyArray( a, DIM, DIM, sl->a );
-  zVecCopyArray( b, DIM, sl->b );
-  zVecCopyArray( c, DIM, sl->c );
-  sl->d = 0;
+  zMatCopyArray( b, DIM, 1, sl->b );
+  zMatCopyArray( c, 1, DIM, sl->c );
 }
 
 int main(void)
 {
   dzSys s1, s2;
   double input1, input2;
-  zVec f, pole;
+  zMat f;
+  zVec pole, u;
   double p[] = {-6,-7 };
   int i;
 
-  dzSysLinAlloc( &s1, DIM );
+  dzSysLinAlloc( &s1, DIM, 1, 1 );
   set_sl( dzSysLin(&s1) );
-  dzSysLinAlloc( &s2, DIM );
+  dzSysLinAlloc( &s2, DIM, 1, 1 );
   set_sl( dzSysLin(&s2) );
   pole = zVecCloneArray( p, DIM );
-  f = zVecAlloc( DIM );
+  f = zMatAlloc( 1, DIM );
+  u = zVecAlloc( 1 );
   dzLinPoleAssign( dzSysLin(&s2), pole, f );
   dzSysInputPtr(&s1,0) = &input1;
   dzSysInputPtr(&s2,0) = &input2;
@@ -39,7 +40,7 @@ int main(void)
   input1 = input2 = 0;
   for( i=0; i<=STEP; i++ ){
     printf( "%f %f %f %f\n", zVecElem(dzSysLin(&s1)->x,0), zVecElem(dzSysLin(&s1)->x,1), zVecElem(dzSysLin(&s2)->x,0), zVecElem(dzSysLin(&s2)->x,1) );
-    input2 = dzLinStateFeedback( dzSysLin(&s2), NULL, f );
+    input2 = zVecElemNC( dzLinStateFeedback( dzSysLin(&s2), NULL, f, u ), 0 );
     dzSysUpdate( &s1, DT );
     dzSysUpdate( &s2, DT );
   }
@@ -47,6 +48,7 @@ int main(void)
   dzSysDestroy( &s1 );
   dzSysDestroy( &s2 );
   zVecFree( pole );
-  zVecFree( f );
+  zMatFree( f );
+  zVecFree( u );
   return 0;
 }

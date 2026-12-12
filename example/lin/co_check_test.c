@@ -18,17 +18,17 @@ int main(void)
 #endif
   zMat u;
 
-  dzLinAlloc( &lin, n );
+  dzLinAlloc( &lin, n, 1, 1 );
   zMatCopyArray( a, n, n, lin.a );
-  zVecCopyArray( b, n, lin.b );
-  zVecCopyArray( c, n, lin.c );
+  zMatCopyArray( b, n, 1, lin.b );
+  zMatCopyArray( c, 1, n, lin.c );
 
   printf( ">>A<<\n" );
   zMatPrint( lin.a );
-  printf( ">>b<<\n" );
-  zVecPrint( lin.b );
-  printf( ">>c<<\n" );
-  zVecPrint( lin.c );
+  printf( ">>B<<\n" );
+  zMatPrint( lin.b );
+  printf( ">>C<<\n" );
+  zMatPrint( lin.c );
   u = zMatAllocSqr( n );
   printf( ">>Uc<<\n" );
   zMatPrint( dzLinCtrlMat( &lin, u ) );

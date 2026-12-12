@@ -145,7 +145,8 @@ zPex create_stable_pex(int dim)
 bool check_tf_state(dzTF *tf, int step)
 {
   dzLin lin;
-  double u, y, dt = 0.001;
+  zVec u, y;
+  double dt = 0.001;
   int i;
   bool ret = true;
 
@@ -154,13 +155,17 @@ bool check_tf_state(dzTF *tf, int step)
     dzLinDestroy( &lin );
     return false;
   }
+  u = zVecAlloc( 1 );
+  y = zVecAlloc( 1 );
   for( i=0; i<step; i++ ){
-    u = zRandF(-1,1);
+    zVecSetElemNC( u, 0, zRandF(-1,1) );
     dzLinStateUpdate( &lin, u, dt );
-    dzTFStateUpdate( tf, u, dt );
-    y = dzLinOutput( &lin, u );
-    if( !zIsTol( dzTFOutput( tf, u ) - y, 1.0e-10 * ( 1 + fabs( y ) ) ) ) ret = false;
+    dzTFStateUpdate( tf, zVecElemNC(u,0), dt );
+    dzLinOutput( &lin, u, y );
+    if( !zIsTol( dzTFOutput( tf, zVecElemNC(u,0) ) - zVecElemNC(y,0), 1.0e-10 * ( 1 + fabs( zVecElemNC(y,0) ) ) ) ) ret = false;
   }
+  zVecFree( u );
+  zVecFree( y );
   dzLinDestroy( &lin );
   return ret;
 }

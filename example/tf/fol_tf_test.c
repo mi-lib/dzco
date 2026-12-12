@@ -30,7 +30,7 @@ int main(int argc, char *argv[])
   dzTFAlloc( &tf, 0, 1 );
   dzTFSetNumList( &tf, 1.0 );
   dzTFSetDenList( &tf, 1.0, 2.0 );
-  dzSysLinAlloc( &fol_tf, -1 );
+  dzSysLinAlloc( &fol_tf, -1, 1, 1 );
   dzTF2LinCtrlCanon( &tf, dzSysLin(&fol_tf) );
   dzTFDestroy( &tf );
   dzSysInputPtr(&fol_tf,0) = &ref;
