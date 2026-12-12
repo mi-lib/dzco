@@ -28,11 +28,14 @@
 #define DZ_ERR_TF_UNABLE_CREATE        "cannot create a transfer function."
 #define DZ_ERR_TF_INVALID_DEN          "invalid denominator."
 #define DZ_ERR_TF_NONPROPER            "non-proper system."
+#define DZ_ERR_TF_NEGATIVEDEG          "negative degree specified (numerator: %d, denominator: %d)."
 
 #define DZ_ERR_LIN_UNCTRL              "system is not controllable."
 #define DZ_ERR_LIN_UNASSIGNABLE_POLE   "cannot assign desired poles."
 #define DZ_ERR_LIN_UNCONVERTIBLE_TF    "cannot convert a transfer function to linear system."
 #define DZ_ERR_LIN_SIZMIS              "size mismatch of system matrices."
+#define DZ_ERR_LIN_NEGATIVEDIM         "negative dimension %d specified."
+#define DZ_ERR_LIN_ZERODIM             "zero-dimensional linear system, which is just a static gain."
 
 #define DZ_ERR_IDENT_LAG_UNTRIGERRED   "trigger not found."
 

@@ -10,6 +10,10 @@
 bool dzTFAlloc(dzTF *tf, int nsize, int dsize)
 {
   dzTFInit( tf );
+  if( nsize < 0 || dsize < 0 ){
+    ZRUNERROR( DZ_ERR_TF_NEGATIVEDEG, nsize, dsize );
+    return false;
+  }
   dzTFSetNum( tf, zPexAlloc( nsize ) );
   dzTFSetDen( tf, zPexAlloc( dsize ) );
   if( !dzTFNum(tf) || !dzTFDen(tf) ){
@@ -44,6 +48,9 @@ void dzTFDestroy(dzTF *tf)
   zPexFree( dzTFDen(tf) );
   zCVecFree( dzTFZero(tf) );
   zCVecFree( dzTFPole(tf) );
+  zVecFree( tf->_x );
+  zODEDestroy( &tf->_ode );
+  dzTFInit( tf );
 }
 
 /* set coefficients of numerator of a transfer function. */
@@ -92,6 +99,107 @@ dzTF *dzTFConnect(dzTF *tf, dzTF *ctf)
     return NULL;
   }
   return tf;
+}
+
+/* compute the state velocity of the controllable canonical form of a transfer function. */
+static zVec _dzTFStateDif(double t, zVec x, void *util, zVec dx)
+{
+  dzTF *tf;
+  double v;
+  int i, n;
+
+  tf = (dzTF *)util;
+  n = zVecSizeNC( x );
+  for( v=0, i=0; i<n; i++ )
+    v += dzTFDenElem( tf, i ) * zVecElemNC( x, i );
+  for( i=1; i<n; i++ )
+    zVecSetElemNC( dx, i-1, zVecElemNC( x, i ) );
+  zVecSetElemNC( dx, n-1, tf->_u - v / dzTFDenElem( tf, n ) );
+  return dx;
+}
+
+/* destroy the state and the integrator of a transfer function. */
+static void _dzTFDestroyODE(dzTF *tf)
+{
+  zVecFree( tf->_x );
+  tf->_x = NULL;
+  zODEDestroy( &tf->_ode );
+  zODEInit( &tf->_ode );
+}
+
+/* allocate the state and the integrator of a transfer function according to the degree of the denominator. */
+static bool _dzTFAllocODE(dzTF *tf)
+{
+  int n;
+
+  _dzTFDestroyODE( tf );
+  if( ( n = dzTFDenDim(tf) ) == 0 ) return true; /* static gain */
+  zODEAssign( &tf->_ode, RKG, NULL, NULL ); /* Runge-Kutta-Gill's method */
+  if( !( tf->_x = zVecAlloc( n ) ) ||
+      !zODECreate( &tf->_ode, n, 0, _dzTFStateDif ) ){
+    _dzTFDestroyODE( tf );
+    return false;
+  }
+  return true;
+}
+
+/* reallocate the state of a transfer function if the degree of the denominator is changed. */
+static bool _dzTFCheckODE(dzTF *tf)
+{
+  return ( tf->_x ? zVecSizeNC(tf->_x) : 0 ) == dzTFDenDim(tf) ? true : _dzTFAllocODE( tf );
+}
+
+/* check if a transfer function is proper. */
+bool dzTFIsProper(const dzTF *tf)
+{
+  if( !dzTFNum(tf) || !dzTFDen(tf) ){
+    ZRUNERROR( DZ_ERR_TF_UNABLE_CREATE );
+    return false;
+  }
+  if( dzTFDenDim(tf) < dzTFNumDim(tf) ){
+    ZRUNERROR( DZ_ERR_TF_NONPROPER );
+    return false;
+  }
+  if( dzTFDenElem( tf, dzTFDenDim(tf) ) == 0 ){
+    ZRUNERROR( DZ_ERR_TF_INVALID_DEN );
+    return false;
+  }
+  return true;
+}
+
+/* reset the state of a transfer function to zero. */
+bool dzTFStateZero(dzTF *tf)
+{
+  if( !dzTFDen(tf) ) return true; /* not yet created */
+  if( !_dzTFCheckODE( tf ) ) return false;
+  if( tf->_x ) zVecZero( tf->_x );
+  tf->_u = 0;
+  return true;
+}
+
+/* update the state of a transfer function. */
+void dzTFStateUpdate(dzTF *tf, double input, double dt)
+{
+  if( !dzTFDen(tf) || !_dzTFCheckODE( tf ) || !tf->_x ) return;
+  tf->_u = input;
+  zODEUpdate( &tf->_ode, 0, tf->_x, dt, tf );
+}
+
+/* output of a transfer function. */
+double dzTFOutput(dzTF *tf, double input)
+{
+  double a, d = 0, v = 0;
+  int i, n, m;
+
+  if( !dzTFNum(tf) || !dzTFDen(tf) ) return 0; /* not yet created */
+  n = dzTFDenDim(tf);
+  m = dzTFNumDim(tf);
+  a = dzTFDenElem( tf, n );
+  if( m == n ) d = dzTFNumElem( tf, n ) / a; /* direct transmission of a non-strictly proper system */
+  if( _dzTFCheckODE( tf ) && tf->_x )
+    for( i=0; i<n; i++ )
+      v += ( ( i <= m ? dzTFNumElem( tf, i ) : 0 ) - d * dzTFDenElem( tf, i ) ) * zVecElemNC( tf->_x, i );
+  return v / a + d * input;
 }
 
 /* check if a polynomial rational transfer function is stable. */

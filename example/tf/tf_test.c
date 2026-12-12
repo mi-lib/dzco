@@ -21,23 +21,17 @@ void output_plotscript(const char *filename)
 int main(void)
 {
   int i;
-  dzTF *tf;
-  dzLin *lin;
   dzSys sys_tf, sys_lin, sys_sol;
   double ref = 1.0;
   FILE *fp;
 
-  tf = zAlloc( dzTF, 1 );
-  dzTFAlloc( tf, 0, 2 );
-  dzTFSetNumList( tf, 1.0, 0.0 );
-  dzTFSetDenList( tf, 1.0, 2*Z*T, T*T );
-
-  dzSysTFCreate( &sys_tf, tf );
+  dzSysTFAlloc( &sys_tf, 0, 2 );
+  dzTFSetNumList( dzSysTF(&sys_tf), 1.0 );
+  dzTFSetDenList( dzSysTF(&sys_tf), 1.0, 2*Z*T, T*T );
   dzSysInputPtr(&sys_tf,0) = &ref;
 
-  lin = zAlloc( dzLin, 1 );
-  dzTF2LinObsCanon( tf, lin );
-  dzSysLinCreate( &sys_lin, lin );
+  dzSysLinAlloc( &sys_lin, -1 );
+  dzTF2LinObsCanon( dzSysTF(&sys_tf), dzSysLin(&sys_lin) );
   dzSysInputPtr(&sys_lin,0) = &ref;
   dzSysSOLCreateGeneric( &sys_sol, T*T, 2*Z*T, 1.0, 0.0, 1.0 );
   dzSysInputPtr(&sys_sol,0) = &ref;

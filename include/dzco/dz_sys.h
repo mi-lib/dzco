@@ -68,6 +68,12 @@ __BEGIN_DECLS
   (s)->com = NULL;\
 } while(0)
 
+/* default destroying method */
+__DZCO_EXPORT void dzSysDefaultDestroy(dzSys *sys);
+
+/* default refreshing method */
+__DZCO_EXPORT void dzSysDefaultRefresh(dzSys *sys);
+
 /*! \brief destroy, refresh and update dynamical systems.
  *
  * dzSys class instance \a c is created by a particular
@@ -113,12 +119,6 @@ __BEGIN_DECLS
  */
 __DZCO_EXPORT bool dzSysConnect(dzSys *s1, int p1, dzSys *s2, int p2);
 __DZCO_EXPORT void dzSysChain(int n, ...);
-
-/* default destroying method */
-__DZCO_EXPORT void dzSysDefaultDestroy(dzSys *sys);
-
-/* default refreshing method */
-__DZCO_EXPORT void dzSysDefaultRefresh(dzSys *sys);
 
 /* ZTK */
 

@@ -6,19 +6,16 @@
 
 #include <dzco/dz_sys.h>
 
-/* ********************************************************** */
-/* general linear system
- * ********************************************************** */
-
 static void _dzSysLinDestroy(dzSys *sys)
 {
-  dzLinDestroy( dzSysLin(sys) );
-  zFree( sys->prp );
+  if( sys->prp )
+    dzLinDestroy( dzSysLin(sys) );
+  dzSysDefaultDestroy( sys );
 }
 
 static void _dzSysLinRefresh(dzSys *sys)
 {
-  zVecZero( dzSysLin(sys)->x );
+  if( dzLinDim( dzSysLin(sys) ) > 0 ) zVecZero( dzSysLin(sys)->x );
 }
 
 static zVec _dzSysLinUpdate(dzSys *sys, double dt)
@@ -35,11 +32,12 @@ static void _dzSysLinFPrintZTK(FILE *fp, const dzSys *sys)
 
 static dzSys *_dzSysLinFromZTK(dzSys *sys, ZTK *ztk)
 {
-  dzLin *lin;
-
-  if( !( lin = zAlloc( dzLin, 1 ) ) ) return NULL;
-  if( !dzLinFromZTK( lin, ztk ) ) return NULL;
-  return dzSysLinCreate( sys, lin );
+  if( !dzSysLinAlloc( sys, -1 ) ) return NULL;
+  if( !dzLinFromZTK( dzSysLin(sys), ztk ) ){
+    dzSysDestroy( sys );
+    return NULL;
+  }
+  return sys;
 }
 
 dzSysCom dz_sys_lin_com = {
@@ -51,17 +49,22 @@ dzSysCom dz_sys_lin_com = {
   ._fprintZTK = _dzSysLinFPrintZTK,
 };
 
-/* create a linear system. */
-dzSys *dzSysLinCreate(dzSys *sys, dzLin *lin)
+/* allocate a linear system. */
+dzSys *dzSysLinAlloc(dzSys *sys, int dim)
 {
   dzSysInit( sys );
   dzSysAllocInput( sys, 1 );
-  if( dzSysInputNum(sys) == 0 || !dzSysAllocOutput( sys, 1 ) ){
+  if( dzSysInputNum(sys) == 0 || !dzSysAllocOutput( sys, 1 ) ||
+      !( sys->prp = zAlloc( dzLin, 1 ) ) ){
     ZALLOCERROR();
+    dzSysDefaultDestroy( sys );
     return NULL;
   }
-  sys->prp = lin;
+  dzLinInit( dzSysLin(sys) );
   sys->com = &dz_sys_lin_com;
-  dzSysRefresh( sys );
+  if( dim >= 0 && !dzLinAlloc( dzSysLin(sys), dim ) ){
+    dzSysDestroy( sys );
+    return NULL;
+  }
   return sys;
 }

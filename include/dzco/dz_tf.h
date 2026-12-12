@@ -18,6 +18,9 @@ ZDEF_STRUCT( __DZCO_CLASS_EXPORT, dzTF ){
   /*! \cond */
   zCVec zero; /* zeros */
   zCVec pole; /* poles */
+  zVec _x;    /* state variable vector of the controllable canonical form */
+  double _u;  /* input */
+  zODE _ode;  /* integrator */
   /*! \endcond */
 };
 
@@ -42,23 +45,26 @@ __BEGIN_DECLS
 #define dzTFInit(tf) do{\
   dzTFNum(tf) = dzTFDen(tf) = NULL;\
   dzTFZero(tf) = dzTFPole(tf) = NULL;\
+  (tf)->_x = NULL;\
+  (tf)->_u = 0;\
+  zODEInit( &(tf)->_ode );\
 } while(0)
 
 /*! \brief allocate and destroy a polynomial rational transfer function.
  *
  * dzTFAlloc() creates the general polynomial transfer function
- * \a tf. \a nsize is the dimention of numerator, and \a dsize is
- * the dimention of denominator.
+ * \a tf. \a nsize is the degree of numerator, and \a dsize is
+ * the degree of denominator. Neither of them can be negative.
  *
  * dzTFCreateZeroPole() creates the general polynomial transfer
  * function \a tf from complex zeros and poles. \a zero is for zeros,
  * and \a pole is for poles. The numerator is multiplied by \a gain.
  *
  * dzTFDestroy() destroys the instance of transfer function \a tf,
- * freeing inner vectors of \a tf.
+ * freeing inner vectors of \a tf, and initializes \a tf.
  * \return
- * dzTFCreate() returns the true value if it succeeds to create
- * an instance, or the false value otherwise.
+ * dzTFAlloc() and dzTFCreateZeroPole() return the true value if
+ * they succeed to create an instance, or the false value otherwise.
  *
  * dzTFDestroy() returns no value.
  */
@@ -95,6 +101,42 @@ __DZCO_EXPORT void dzTFSetDenList(dzTF *tf, ...);
  * it fails to allocate memory for the new transfer function.
  */
 __DZCO_EXPORT dzTF *dzTFConnect(dzTF *tf, dzTF *ctf);
+
+/*! \brief output and update the inner state of a transfer function.
+ *
+ * A transfer function \a tf is regarded as a linear system in the controllable canonical form, which is
+ * mathematically equivalent to the one converted by dzTF2LinCtrlCanon() but does not hold the matrices.
+ * The state variable vector is internally stored in \a tf.
+ *
+ * dzTFIsProper() checks if \a tf is proper, namely, if the degree of the numerator is not higher than that
+ * of the denominator, and the leading coefficient of the denominator is not zero.
+ *
+ * dzTFStateZero() resets the state of \a tf to zero, allocating the internal memory if necessary.
+ *
+ * dzTFStateUpdate() updates the state of \a tf by Runge-Kutta-Gill's method. \a input is the input to
+ * \a tf, and \a dt is the time step.
+ *
+ * dzTFOutput() computes the output value of \a tf by the current state and the input \a input.
+ *
+ * The coefficients of the numerator and the denominator are referred at every call of dzTFStateUpdate()
+ * and dzTFOutput(), so that they can be changed at any time. If the degree of the denominator is
+ * changed, the state is reset to zero. They do not check if \a tf is proper.
+ * \return
+ * dzTFIsProper() returns the true value if \a tf is proper, or the false value otherwise.
+ *
+ * dzTFStateZero() returns the false value if it fails to allocate the internal memory. Otherwise, the
+ * true value is returned.
+ *
+ * dzTFStateUpdate() returns no value.
+ *
+ * dzTFOutput() returns the value calculated.
+ * \sa
+ * dzTF2LinCtrlCanon, dzLinStateUpdate, dzLinOutput
+ */
+__DZCO_EXPORT bool dzTFIsProper(const dzTF *tf);
+__DZCO_EXPORT bool dzTFStateZero(dzTF *tf);
+__DZCO_EXPORT void dzTFStateUpdate(dzTF *tf, double input, double dt);
+__DZCO_EXPORT double dzTFOutput(dzTF *tf, double input);
 
 /*! \brief check if polynomial system is stable.
  *

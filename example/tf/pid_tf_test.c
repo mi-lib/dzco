@@ -29,7 +29,6 @@ int main(int argc, char *argv[])
 {
   int i;
   dzSys pid, intg1, intg2, ctf;
-  dzTF *tf;
   double ref, cur;
   double kp, ki, kd;
   FILE *fp;
@@ -46,16 +45,14 @@ int main(int argc, char *argv[])
   dzSysConnect( &pid, 0, &intg1, 0 );
   dzSysConnect( &intg1, 0, &intg2, 0 );
   /* TF */
-  tf = zAlloc( dzTF, 1 );
-  dzTFAlloc( tf, 2, 3 );
-  dzTFSetNumElem( tf, 0, ki );
-  dzTFSetNumElem( tf, 1, kp );
-  dzTFSetNumElem( tf, 2, kd );
-  dzTFSetDenElem( tf, 0, ki );
-  dzTFSetDenElem( tf, 1, kp );
-  dzTFSetDenElem( tf, 2, kd );
-  dzTFSetDenElem( tf, 3, 1 );
-  dzSysTFCreate( &ctf, tf );
+  dzSysTFAlloc( &ctf, 2, 3 );
+  dzTFSetNumElem( dzSysTF(&ctf), 0, ki );
+  dzTFSetNumElem( dzSysTF(&ctf), 1, kp );
+  dzTFSetNumElem( dzSysTF(&ctf), 2, kd );
+  dzTFSetDenElem( dzSysTF(&ctf), 0, ki );
+  dzTFSetDenElem( dzSysTF(&ctf), 1, kp );
+  dzTFSetDenElem( dzSysTF(&ctf), 2, kd );
+  dzTFSetDenElem( dzSysTF(&ctf), 3, 1 );
   dzSysInputPtr(&ctf,0) = &ref;
 
   ref = argc > 1 ? atoi( argv[1] ) : 1.0;

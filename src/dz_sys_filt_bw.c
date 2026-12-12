@@ -118,14 +118,9 @@ static double _dzBWUpdate(_dzBW *bw, double input, double dt)
 /* destroy a Butterworth filter. */
 void dzSysBWDestroy(dzSys *sys)
 {
-  zArrayFree( dzSysInput(sys) );
-  zVecFree( dzSysOutput(sys) );
-  if( sys->prp ){
+  if( sys->prp )
     _dzBWDestroy( (_dzBW *)sys->prp );
-    zFree( sys->prp );
-  }
-  zNameFree( sys );
-  dzSysInit( sys );
+  dzSysDefaultDestroy( sys );
 }
 
 /* refresh the internal state of a Butterworth filter. */

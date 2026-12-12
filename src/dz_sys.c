@@ -97,8 +97,9 @@ void *dzSysFromZTK(dzSys *sys, ZTK *ztk)
   char *name;
   if( !_ZTKEvalKey( sys, NULL, ztk, __ztk_prp_dzsys ) ) return NULL;
   name = zNamePtr(sys);
+  zNameSetPtr( sys, NULL );
   if( !sys->com || !sys->com->_fromZTK( sys, ztk ) ) return NULL;
-  zNameSet( sys, name );
+  zNameSetPtr( sys, name );
   return sys;
 }
 

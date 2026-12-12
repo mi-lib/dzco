@@ -1,4 +1,5 @@
-#include <dzco/dz_tf.h>
+#include <dzco/dz_lin.h>
+#include <dzco/dz_sys.h>
 
 #define TOL ( 1.0e-7 ) /* tolerance to compare values */
 
@@ -72,7 +73,9 @@ void assert_tf_zeropole(void)
 void assert_tf_connect(void)
 {
   dzTF tf1, tf2, tf;
+  bool result;
 
+  dzTFInit( &tf );
   dzTFAlloc( &tf1, 2, 3 );
   dzTFAlloc( &tf2, 2, 3 );
   dzTFSetNumList( &tf1, zRandF(-10,10), zRandF(-10,10), zRandF(-10,10) );
@@ -82,9 +85,11 @@ void assert_tf_connect(void)
   dzTFNum(&tf) = zPexMul( dzTFNum(&tf1), dzTFNum(&tf2) );
   dzTFDen(&tf) = zPexMul( dzTFDen(&tf1), dzTFDen(&tf2) );
   dzTFConnect( &tf1, &tf2 );
-  zAssert( dzTFConnect,
-    zPexEqual(dzTFNum(&tf),dzTFNum(&tf1),zTOL) &&
-    zPexEqual(dzTFDen(&tf),dzTFDen(&tf1),zTOL) );
+  result = zPexEqual(dzTFNum(&tf),dzTFNum(&tf1),zTOL) && zPexEqual(dzTFDen(&tf),dzTFDen(&tf1),zTOL);
+  dzTFDestroy( &tf  );
+  dzTFDestroy( &tf1 );
+  dzTFDestroy( &tf2 );
+  zAssert( dzTFConnect, result );
 }
 
 /* zeros and poles of a transfer function with a double pole, a triple zero, and a pair of complex poles,
@@ -116,11 +121,126 @@ void assert_tf_zeropole_reim(void)
   zAssert( dzTFZeroPoleReImDefault, result );
 }
 
+/* a polynomial with random negative real roots in [-5,-0.5] multiplied by a random gain */
+zPex create_stable_pex(int dim)
+{
+  zPex pex, factor, tmp;
+  int i;
+
+  pex = zPexAlloc( 0 );
+  factor = zPexAlloc( 1 );
+  zPexSetCoeff( pex, 0, zRandF(0.5,2) );
+  zPexSetCoeff( factor, 1, 1.0 );
+  for( i=0; i<dim; i++ ){
+    zPexSetCoeff( factor, 0, zRandF(0.5,5) );
+    tmp = zPexMul( pex, factor );
+    zPexFree( pex );
+    pex = tmp;
+  }
+  zPexFree( factor );
+  return pex;
+}
+
+/* compare the state update of a transfer function with that of the linear system converted from it. */
+bool check_tf_state(dzTF *tf, int step)
+{
+  dzLin lin;
+  double u, y, dt = 0.001;
+  int i;
+  bool ret = true;
+
+  if( !dzTF2LinCtrlCanon( tf, &lin ) ) return false;
+  if( !dzTFIsProper( tf ) || !dzTFStateZero( tf ) ){
+    dzLinDestroy( &lin );
+    return false;
+  }
+  for( i=0; i<step; i++ ){
+    u = zRandF(-1,1);
+    dzLinStateUpdate( &lin, u, dt );
+    dzTFStateUpdate( tf, u, dt );
+    y = dzLinOutput( &lin, u );
+    if( !zIsTol( dzTFOutput( tf, u ) - y, 1.0e-10 * ( 1 + fabs( y ) ) ) ) ret = false;
+  }
+  dzLinDestroy( &lin );
+  return ret;
+}
+
+#define N_STATE 100
+void assert_tf_state(void)
+{
+  dzTF tf, ctf;
+  int i, n, m;
+  bool result_strict = true, result_nonstrict = true, result_gain, result_connect = true, result_nonproper;
+
+  for( i=0; i<N_STATE; i++ ){
+    dzTFInit( &tf );
+    n = zRandI( 1, 5 );
+    m = zRandI( 0, n );
+    dzTFSetNum( &tf, create_stable_pex( m ) );
+    dzTFSetDen( &tf, create_stable_pex( n ) );
+    if( !check_tf_state( &tf, 100 ) ){
+      if( m < n ) result_strict = false; else result_nonstrict = false;
+    }
+    /* the degree of the denominator is changed after the state is allocated */
+    dzTFInit( &ctf );
+    dzTFSetNum( &ctf, create_stable_pex( 0 ) );
+    dzTFSetDen( &ctf, create_stable_pex( zRandI( 1, 3 ) ) );
+    dzTFConnect( &tf, &ctf );
+    dzTFStateUpdate( &tf, 1.0, 0.001 ); /* reallocate the state */
+    if( !check_tf_state( &tf, 100 ) ) result_connect = false;
+    dzTFDestroy( &ctf );
+    dzTFDestroy( &tf );
+  }
+  /* static gain */
+  dzTFAlloc( &tf, 0, 0 );
+  dzTFSetNumList( &tf, 3.0 );
+  dzTFSetDenList( &tf, 2.0 );
+  result_gain = dzTFIsProper( &tf ) && dzTFStateZero( &tf );
+  dzTFStateUpdate( &tf, 4.0, 0.001 );
+  result_gain = result_gain && zIsTiny( dzTFOutput( &tf, 4.0 ) - 6.0 );
+  dzTFDestroy( &tf );
+  /* non-proper system */
+  dzTFAlloc( &tf, 2, 1 );
+  dzTFSetNumList( &tf, 1.0, 1.0, 1.0 );
+  dzTFSetDenList( &tf, 1.0, 1.0 );
+  eprintf( "(an error message about a non-proper system is expected to follow.)\n" );
+  result_nonproper = !dzTFIsProper( &tf );
+  dzTFDestroy( &tf );
+
+  zAssert( dzTFStateUpdate + dzTFOutput (strictly proper), result_strict );
+  zAssert( dzTFStateUpdate + dzTFOutput (non-strictly proper), result_nonstrict );
+  zAssert( dzTFStateUpdate + dzTFOutput (change of the denominator degree), result_connect );
+  zAssert( dzTFStateUpdate + dzTFOutput (static gain), result_gain );
+  zAssert( dzTFIsProper (non-proper system), result_nonproper );
+}
+
+void assert_tf_alloc_negative(void)
+{
+  dzTF tf;
+  dzSys sys;
+  bool result_tf, result_sys;
+
+  eprintf( "(error messages about negative degrees are expected to follow.)\n" );
+  result_tf = !dzTFAlloc( &tf, -1, 2 ) && !dzTFNum(&tf) && !dzTFDen(&tf) &&
+              !dzTFAlloc( &tf, 0, -2 ) && !dzTFNum(&tf) && !dzTFDen(&tf);
+  /* a negative degree of the denominator means an empty instance for dzSysTFAlloc() */
+  result_sys = !dzSysTFAlloc( &sys, -1, 2 );
+  if( dzSysTFAlloc( &sys, -1, -1 ) ){
+    result_sys = result_sys && !dzTFNum(dzSysTF(&sys)) && !dzTFDen(dzSysTF(&sys));
+    dzSysDestroy( &sys );
+  } else
+    result_sys = false;
+  zAssert( dzTFAlloc (negative degree), result_tf );
+  zAssert( dzSysTFAlloc (negative degree), result_sys );
+}
+
 int main(int argc, char *argv[])
 {
   zRandInit();
   assert_tf_zeropole();
   assert_tf_connect();
   assert_tf_zeropole_reim();
+  assert_tf_state();
+  assert_tf_alloc_negative();
   return 0;
 }

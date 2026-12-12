@@ -12,8 +12,8 @@ void sys_create(void)
 {
   dzLin *lin;
 
-  lin = zAlloc( dzLin, 1 );
-  dzLinAlloc( lin, DIM );
+  dzSysLinAlloc( &sys, DIM );
+  lin = dzSysLin(&sys);
   zMatSetElem( lin->a, 0, 1, 1 ); /* transition matrix */
   zMatSetElem( lin->a, 1, 0,-2 );
   zMatSetElem( lin->a, 1, 1,-3 );
@@ -24,7 +24,6 @@ void sys_create(void)
     ZRUNERROR( "system uncontrollable" );
     exit( 1 );
   }
-  dzSysLinCreate( &sys, lin );
   dzSysInputPtr(&sys,0) = &input;
 }
 

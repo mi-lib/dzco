@@ -12,6 +12,24 @@ void linsys_xfer(dzLin *lin, zMat a, zVec b, zVec c, zMat t)
   zMatFree( at );
 }
 
+/* a diagonal system which is controllable and observable with a margin, and a well-conditioned
+ * transformation matrix, since nearly uncontrollable or unobservable systems cannot be distinguished
+ * numerically: the eigenvalues are separated by at least 2, and the components of b and c are at least 1
+ * in magnitude. */
+void random_modal_sys(zMat a, zVec b, zVec c, zMat t)
+{
+  int i;
+
+  zMatZero( a );
+  for( i=0; i<zMatRowSizeNC(a); i++ ){
+    zMatSetElemNC( a, i, i, -10 + 4*i + zRandF(0,2) );
+    zVecSetElemNC( b, i, zRandF(1,10) * ( zRandI(0,1) ? 1 : -1 ) );
+    zVecSetElemNC( c, i, zRandF(1,10) * ( zRandI(0,1) ? 1 : -1 ) );
+  }
+  zMatRandUniform( t, -0.3, 0.3 );
+  for( i=0; i<zMatRowSizeNC(t); i++ ) zMatElemNC(t,i,i) += 1.0;
+}
+
 void assert_lin_co(void)
 {
   const int dim = 5;
@@ -19,7 +37,6 @@ void assert_lin_co(void)
   zMat a, t;
   zVec b, c;
   double tmp;
-  int i;
   bool result_ctl, result_obs;
 
   dzLinAlloc( &lin, dim );
@@ -27,15 +44,8 @@ void assert_lin_co(void)
   b = zVecAlloc( dim );
   c = zVecAlloc( dim );
   t = zMatAllocSqr( dim );
-  for( i=0; i<dim; i++ ){
-    zMatSetElemNC( a, i, i, zRandF(-10,10) );
-    zVecSetElemNC( b, i, zRandF(-10,10) );
-    if( zIsTiny(zVecElemNC(b,i)) ) zVecElemNC(b,i) += 1.0;
-    zVecSetElemNC( c, i, zRandF(-10,10) ); 
-   if( zIsTiny(zVecElemNC(c,i)) ) zVecElemNC(c,i) += 1.0;
-  }
+  random_modal_sys( a, b, c, t );
   lin.d = 0;
-  zMatRandUniform( t, -1, 1 );
 
   result_ctl = result_obs = true;
   linsys_xfer( &lin, a, b, c, t );
@@ -142,13 +152,12 @@ void assert_lqr(void)
 
   zRandInit();
   /* create a linear system */
-  lin = zAlloc( dzLin, 1 );
-  dzLinAlloc( lin, 2 );
+  dzSysLinAlloc( &sys, 2 );
+  lin = dzSysLin(&sys);
   zMatSetElem( lin->a, 0, 1, 1 ); /* transition matrix */
   zVecSetElem( lin->b, 1, 1 ); /* input coefficient vector */
   zVecSetElem( lin->c, 0, 1 ); /* output coefficient vector */
   lin->d = 0; /* output transfer coefficient */
-  dzSysLinCreate( &sys, lin );
   dzSysInputPtr(&sys,0) = &input;
   q = zVecAlloc( 2 );
   opt_gain = zVecAlloc( 2 );
@@ -175,7 +184,8 @@ void assert_lqr(void)
 void assert_state_feedback_is_stable(void)
 {
   dzLin lin;
-  zVec q, f, f_err;
+  zMat a, t;
+  zVec c, q, f, f_err;
   double k1, k2, r;
   int i;
   bool result_2nd = true, result_lqr = true, result_unstabilizable, result_size;
@@ -212,13 +222,16 @@ void assert_state_feedback_is_stable(void)
   dzLinDestroy( &lin );
   zVecFree( f );
   zVecFree( f_err );
-  /* gains of linear quadratic optimal regulators of random systems */
+  /* gains of linear quadratic optimal regulators of random controllable systems with an unstable mode */
   dzLinAlloc( &lin, 4 );
+  a = zMatAllocSqr( 4 );
+  t = zMatAllocSqr( 4 );
+  c = zVecAlloc( 4 );
   q = zVecAlloc( 4 );
   f = zVecAlloc( 4 );
   for( i=0; i<N; i++ ){
-    zMatRandUniform( lin.a, -2, 2 );
-    zVecRandUniform( lin.b, -1, 1 );
+    random_modal_sys( a, f, c, t );
+    linsys_xfer( &lin, a, f, c, t );
     zVecRandUniform( q, zTOL, 10 );
     r = zRandF( zTOL, 10 );
     if( !dzLinLQR( &lin, q, r, f ) || !dzLinStateFeedbackIsStable( &lin, f ) ){
@@ -227,6 +240,9 @@ void assert_state_feedback_is_stable(void)
     }
   }
   dzLinDestroy( &lin );
+  zMatFree( a );
+  zMatFree( t );
+  zVecFree( c );
   zVecFree( q );
   zVecFree( f );
   zAssert( dzLinStateFeedbackIsStable (double integrator), result_2nd );

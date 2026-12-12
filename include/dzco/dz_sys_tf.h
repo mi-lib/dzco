@@ -11,21 +11,26 @@
 
 __BEGIN_DECLS
 
-/*! \brief create a transfer function by polynomial rational expression.
+/*! \brief allocate a transfer function by polynomial rational expression.
  *
- * dzSysTFCreate() creates a transfer function \a sys defined
- * by a polynomial rational expression \a tf as an infinite
- * impulse response system based on zero-order hold.
- * \a dt is a sampling time.
+ * dzSysTFAlloc() allocates a transfer function \a sys, which holds an instance of dzTF accessible by
+ * dzSysTF(). If \a dsize is zero or positive, the instance is allocated by dzTFAlloc() with the
+ * degrees of the numerator \a nsize and the denominator \a dsize, and the coefficients are to be set
+ * through dzSysTF() afterward. If \a dsize is negative, the instance is left empty, and is to be
+ * created through dzSysTF() afterward by any function that creates an instance of dzTF, e.g.,
+ * dzTFCreateZeroPole() and dzTFFromZTK(), which must not be applied to an instance already allocated.
+ * The instance is destroyed by dzSysDestroy().
  *
- * It is mathematically equivalent to dzTF2LinCtrlCanon() but
- * is memory-saving.
+ * The output and the state are computed by dzTFOutput() and dzTFStateUpdate(), respectively, in the
+ * same way with a linear system in the controllable canonical form. Whether the transfer function is
+ * proper is not checked; see dzTFIsProper().
  * \return
- * dzSysTFCreate() returns the null pointer if it fails to
- * allocate internal working memory, or \a dt is too short or
- * negative. Otherwise, a pointer \a sys is returned.
+ * dzSysTFAlloc() returns the null pointer if it fails to allocate internal memory. Otherwise, a
+ * pointer \a sys is returned.
  */
-__DZCO_EXPORT dzSys *dzSysTFCreate(dzSys *sys, dzTF *tf);
+__DZCO_EXPORT dzSys *dzSysTFAlloc(dzSys *sys, int nsize, int dsize);
+
+#define dzSysTF(sys) ((dzTF *)((sys)->prp))
 
 __DZCO_EXPORT dzSysCom dz_sys_tf_com;
 

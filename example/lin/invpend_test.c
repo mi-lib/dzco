@@ -55,8 +55,8 @@ void nominal_model_create(void)
 {
   dzLin *nm;
 
-  nm = zAlloc( dzLin, 1 );
-  dzLinAlloc( nm, DIM );
+  dzSysLinAlloc( &nms, DIM );
+  nm = dzSysLin(&nms);
   /* transition matrix */
   zMatSetElem( nm->a, 0, 2, 1 );
   zMatSetElem( nm->a, 1, 3, 1 );
@@ -71,7 +71,6 @@ void nominal_model_create(void)
   /* output transfer coefficient */
   nm->d = 0;
   /* dummy input variable */
-  dzSysLinCreate( &nms, nm );
   dzSysInputPtr(&nms,0) = &input;
 }
 

@@ -25,7 +25,6 @@ int main(int argc, char *argv[])
 {
   int i;
   dzSys sol, soltf;
-  dzTF *tf;
   double ref;
   FILE *fp;
 
@@ -33,14 +32,12 @@ int main(int argc, char *argv[])
   dzSysSOLCreateGeneric( &sol, A, B, C, D, E );
   dzSysInputPtr(&sol,0) = &ref;
   /* TF */
-  tf = zAlloc( dzTF, 1 );
-  dzTFAlloc( tf, 1, 2 );
-  dzTFSetNumElem( tf, 0, E );
-  dzTFSetNumElem( tf, 1, D );
-  dzTFSetDenElem( tf, 0, C );
-  dzTFSetDenElem( tf, 1, B );
-  dzTFSetDenElem( tf, 2, A );
-  dzSysTFCreate( &soltf, tf );
+  dzSysTFAlloc( &soltf, 1, 2 );
+  dzTFSetNumElem( dzSysTF(&soltf), 0, E );
+  dzTFSetNumElem( dzSysTF(&soltf), 1, D );
+  dzTFSetDenElem( dzSysTF(&soltf), 0, C );
+  dzTFSetDenElem( dzSysTF(&soltf), 1, B );
+  dzTFSetDenElem( dzSysTF(&soltf), 2, A );
   dzSysInputPtr(&soltf,0) = &ref;
 
   ref = argc > 1 ? atof( argv[1] ) : 1.0;

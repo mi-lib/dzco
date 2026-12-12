@@ -27,7 +27,7 @@ ZDEF_STRUCT( __DZCO_CLASS_EXPORT, dzLin ){
 
 __BEGIN_DECLS
 
-#define dzLinDim(c) zVecSizeNC((c)->x)
+#define dzLinDim(c) ( (c)->x ? zVecSizeNC((c)->x) : 0 )
 
 /*! \brief initialize a linear system.
  */
@@ -39,9 +39,11 @@ __DZCO_EXPORT dzLin *dzLinInit(dzLin *lin);
  * as
  *   dx = A x + b u    (state equation)
  *    y = c x + d u    (output equation)
- * \a n is a dimention of the system.
+ * \a dim is a dimention of the system. If \a dim is zero, the system is a static gain y = d u, which has
+ * no state, and A, b and c are not allocated. Functions to analyze or design a system, e.g.,
+ * dzLinIsCtrl(), dzLinPoleAssign() and dzLinLQR(), fail for such a system.
  *
- * dzLinDestroy() destroys the internal work space of \a c.
+ * dzLinDestroy() destroys the internal work space of \a c, and initializes \a c.
  * \return
  * dzLinAlloc() returns the true value if succeeding to create
  * the instance, or the false value otherwise.

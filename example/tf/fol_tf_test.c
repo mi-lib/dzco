@@ -19,8 +19,7 @@ void output_plotscript(const char *filename)
 int main(int argc, char *argv[])
 {
   int i;
-  dzTF *tf;
-  dzLin *lin;
+  dzTF tf;
   dzSys fol, fol_tf;
   double ref;
   FILE *fp;
@@ -28,13 +27,12 @@ int main(int argc, char *argv[])
   dzSysFOLCreate( &fol, 2.0, 1.0 );
   dzSysInputPtr(&fol,0) = &ref;
 
-  tf = zAlloc( dzTF, 1 );
-  dzTFAlloc( tf, 0, 1 );
-  dzTFSetNumList( tf, 1.0 );
-  dzTFSetDenList( tf, 1.0, 2.0 );
-  lin = zAlloc( dzLin, 1 );
-  dzTF2LinCtrlCanon( tf, lin );
-  dzSysLinCreate( &fol_tf, lin );
+  dzTFAlloc( &tf, 0, 1 );
+  dzTFSetNumList( &tf, 1.0 );
+  dzTFSetDenList( &tf, 1.0, 2.0 );
+  dzSysLinAlloc( &fol_tf, -1 );
+  dzTF2LinCtrlCanon( &tf, dzSysLin(&fol_tf) );
+  dzTFDestroy( &tf );
   dzSysInputPtr(&fol_tf,0) = &ref;
 
   fp = fopen( OUTPUT_FILE, "w" );

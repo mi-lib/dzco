@@ -35,20 +35,15 @@ static void _dzLinDestroyODE(dzLin *lin)
   zODEDestroy( &lin->_ode );
 }
 
-/* destroy working space a linear system. */
-static void _dzLinDestroy(dzLin *lin)
+/* destroy general linear system. */
+void dzLinDestroy(dzLin *lin)
 {
   zMatFree( lin->a );
   zVecFree( lin->b );
   zVecFree( lin->c );
   zVecFree( lin->x );
-}
-
-/* destroy general linear system. */
-void dzLinDestroy(dzLin *lin)
-{
-  _dzLinDestroy( lin );
   _dzLinDestroyODE( lin );
+  dzLinInit( lin );
 }
 
 /* allocate internal working space of a linear system. */
@@ -71,15 +66,29 @@ static bool _dzLinAllocODE(dzLin *lin)
 /* allocate working space of a linear system. */
 bool dzLinAlloc(dzLin *lin, int dim)
 {
+  dzLinInit( lin );
+  if( dim < 0 ){
+    ZRUNERROR( DZ_ERR_LIN_NEGATIVEDIM, dim );
+    return false;
+  }
+  if( dim == 0 ) return true; /* static gain */
   lin->a = zMatAllocSqr( dim );
   lin->b = zVecAlloc( dim );
   lin->c = zVecAlloc( dim );
   lin->d = 0;
   lin->x = zVecAlloc( dim );
   if( !lin->a || !lin->b || !lin->c || !lin->x || !_dzLinAllocODE( lin ) ){
-    _dzLinDestroy( lin );
+    dzLinDestroy( lin );
     return false;
   }
+  return true;
+}
+
+/* check if a linear system is zero-dimensional. */
+static bool _dzLinIsZeroDim(const dzLin *lin)
+{
+  if( dzLinDim(lin) > 0 ) return false;
+  ZRUNERROR( DZ_ERR_LIN_ZERODIM );
   return true;
 }
 
@@ -94,6 +103,8 @@ static bool _dzLinCheckSize(dzLin *lin)
 /* check if two linear systems are equal. */
 bool dzLinEqual(const dzLin *lin1, const dzLin *lin2)
 {
+  if( !lin1->a || !lin2->a ) /* static gain */
+    return !lin1->a && !lin2->a && zEqual( lin1->d, lin2->d, zTOL ) ? true : false;
   return zMatEqual( lin1->a, lin2->a, zTOL ) &&
          zVecEqual( lin1->b, lin2->b, zTOL ) &&
          zVecEqual( lin1->c, lin2->c, zTOL ) &&
@@ -103,6 +114,7 @@ bool dzLinEqual(const dzLin *lin1, const dzLin *lin2)
 /* update the inner state of linear system. */
 void dzLinStateUpdate(dzLin *c, double input, double dt)
 {
+  if( dzLinDim(c) == 0 ) return;
   zVecMul( c->b, input, c->_bu );
   zODEUpdate( &c->_ode, 0, c->x, dt, c );
 }
@@ -110,6 +122,7 @@ void dzLinStateUpdate(dzLin *c, double input, double dt)
 /* update the inner state of linear observer. */
 void dzLinObsUpdate(dzLin *c, zVec k, double input, double error, double dt)
 {
+  if( dzLinDim(c) == 0 ) return;
   zVecMul( c->b, input, c->_bu );
   zVecCatDRC( c->_bu, -error, k );
   zODEUpdate( &c->_ode, 0, c->x, dt, c );
@@ -118,12 +131,13 @@ void dzLinObsUpdate(dzLin *c, zVec k, double input, double error, double dt)
 /* calculation of the output of linear system. */
 double dzLinOutput(dzLin *c, double input)
 {
-  return zVecInnerProd( c->c, c->x ) + c->d * input;
+  return ( dzLinDim(c) > 0 ? zVecInnerProd( c->c, c->x ) : 0 ) + c->d * input;
 }
 
 /* state feedback for linear system. */
 double dzLinStateFeedback(dzLin *c, zVec ref, zVec f)
 {
+  if( dzLinDim(c) == 0 ) return 0;
   return ( ref ? zVecInnerProd(f,ref) : 0 ) - zVecInnerProd(f,c->x);
 }
 
@@ -135,6 +149,7 @@ bool dzLinStateFeedbackIsStable(const dzLin *c, const zVec f)
   int i;
   bool ret = false;
 
+  if( _dzLinIsZeroDim( c ) ) return false;
   if( !zVecSizeEqual( c->b, f ) ){
     ZRUNERROR( ZM_ERR_VEC_SIZEMISMATCH );
     return false;
@@ -156,6 +171,7 @@ bool dzLinStateFeedbackIsStable(const dzLin *c, const zVec f)
 /* preparation for dzLinCtrlMat and dzLinObsMat. */
 static bool _dzLinCOMatPrep(dzLin *c, zMat m, int size, zVec *v)
 {
+  if( _dzLinIsZeroDim( c ) ) return false;
   if( zMatRowSize(m) != zMatRowSize(c->a) ||
       zMatColSize(m) != zMatColSize(c->a) ){
     ZRUNERROR( ZM_ERR_MAT_SIZEMISMATCH );
@@ -206,6 +222,7 @@ static double _dzLinCODet(dzLin *c, zMat (*func)(dzLin*,zMat))
   zMat m;
   double amax, val;
 
+  if( _dzLinIsZeroDim( c ) ) return 0;
   if( !( m = zMatAlloc( zMatRowSize(c->a), zMatColSize(c->a) ) ) ){
     ZALLOCERROR();
     return false;
@@ -256,6 +273,7 @@ zMat dzLinCtrlCanon(dzLin *c, zMat t)
   double *ap, *tp;
   int i;
 
+  if( _dzLinIsZeroDim( c ) ) return NULL;
   uc = zMatAllocSqr( dzLinDim(c) );
   uc_inv = zMatAllocSqr( dzLinDim(c) );
   if( !uc || !uc_inv ){
@@ -288,6 +306,7 @@ zVec dzLinPoleAssign(dzLin *c, zVec pole, zVec f)
   double *ap;
   int i, dim;
 
+  if( _dzLinIsZeroDim( c ) ) return NULL;
   a = zMatAllocSqr( dzLinDim(c) );
   tmp = zMatAllocSqr( dzLinDim(c) );
   t = zMatAllocSqr( dzLinDim(c) );
@@ -324,6 +343,7 @@ zVec dzLinCreateObs(dzLin *c, zVec pole, zVec k)
 {
   dzLin dual_sys;
 
+  if( _dzLinIsZeroDim( c ) ) return NULL;
   if( !dzLinAlloc( &dual_sys, dzLinDim(c) ) ) return NULL;
   zMatTNC( c->a, dual_sys.a );
   zVecCopyNC( c->c, dual_sys.b );
@@ -337,10 +357,11 @@ zMat dzLinRiccatiSolve(const dzLin *c, const zMat q, double r, zMat p)
 {
   zMat g;
 
+  if( _dzLinIsZeroDim( c ) ) return NULL;
   if( !( g = zMatAllocSqr( dzLinDim(c) ) ) ) return NULL;
   if( zVecDyad( c->b, c->b, g ) ){ /* G = b b^T / r */
     zMatDivDRC( g, r );
-    p = zRiccatiSolve( c->a, g, q, zTOL, 0, p );
+    p = zRiccatiSolve( c->a, g, q, 0, 0, p ); /* the default tolerance */
   } else
     p = NULL;
   zMatFree( g );
@@ -352,6 +373,7 @@ zVec dzLinLQR(dzLin *c, zVec q, double r, zVec f)
 {
   zMat _q, p;
 
+  if( _dzLinIsZeroDim( c ) ) return NULL;
   _q = zMatAllocSqr( dzLinDim(c) );
   p = zMatAllocSqr( dzLinDim(c) );
   if( !_q || !p || !zMatDiag( _q, q ) || !dzLinRiccatiSolve( c, _q, r, p ) ||
@@ -436,9 +458,11 @@ static dzLin *_dzTF2LinCanon_non_tf(dzTF *tf, dzLin *lin, dzLin *(*tf2lin_tf)(dz
 
 static dzLin *_dzTF2LinCanon(dzTF *tf, dzLin *lin, dzLin *(*tf2lin_tf)(dzTF*,dzLin*))
 {
-  if( dzTFDenDim(tf) < dzTFNumDim(tf) ){ /* non-proper case */
-    ZRUNERROR( DZ_ERR_TF_NONPROPER );
-    return NULL;
+  if( !dzTFIsProper( tf ) ) return NULL;
+  if( dzTFDenDim(tf) == 0 ){ /* static gain */
+    if( !dzLinAlloc( lin, 0 ) ) return NULL;
+    lin->d = dzTFNumElem( tf, 0 ) / dzTFDenElem( tf, 0 );
+    return lin;
   }
   if( dzTFDenDim(tf) == dzTFNumDim(tf) ) /* not-strictly-proper case */
     return _dzTF2LinCanon_non_tf( tf, lin, tf2lin_tf );
@@ -470,14 +494,17 @@ static void *_dzLinDFromZTK(void *obj, int i, void *arg, ZTK *ztk){
 }
 
 static bool _dzLinAFPrintZTK(FILE *fp, int i, const void *prp){
+  if( !((dzLin*)prp)->a ) return false;
   zMatFPrint( fp, ((dzLin*)prp)->a );
   return true;
 }
 static bool _dzLinBFPrintZTK(FILE *fp, int i, const void *prp){
+  if( !((dzLin*)prp)->b ) return false;
   zVecFPrint( fp, ((dzLin*)prp)->b );
   return true;
 }
 static bool _dzLinCFPrintZTK(FILE *fp, int i, const void *prp){
+  if( !((dzLin*)prp)->c ) return false;
   zVecFPrint( fp, ((dzLin*)prp)->c );
   return true;
 }
@@ -497,8 +524,9 @@ dzLin *dzLinFromZTK(dzLin *lin, ZTK *ztk)
 {
   dzLinInit( lin );
   if( !_ZTKEvalKey( lin, NULL, ztk, __ztk_prp_dzlin ) ) return NULL;
+  if( !lin->a && !lin->b && !lin->c ) return lin; /* static gain */
   if( !lin->a || !lin->b || !lin->c ){
-    _dzLinDestroy( lin );
+    dzLinDestroy( lin );
     return NULL;
   }
   if( !_dzLinCheckSize( lin ) ){
@@ -507,7 +535,7 @@ dzLin *dzLinFromZTK(dzLin *lin, ZTK *ztk)
   }
   if( !( lin->x = zVecAlloc( zVecSize(lin->c) ) ) ||
       !_dzLinAllocODE( lin ) ){
-    _dzLinDestroy( lin );
+    dzLinDestroy( lin );
     return NULL;
   }
   return lin;
