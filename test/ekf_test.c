@@ -81,7 +81,7 @@ void assert_linear(void)
   dzEKF ekf, ekf_num;
   zVec u, y;
   double err = 0, err_num = 0, e;
-  int i;
+  int i, j;
   bool result_corr = true;
 
   dzKFAlloc( &kf, 3, 2, 2 );
@@ -112,17 +112,31 @@ void assert_linear(void)
   for( i=0; i<N_STEP; i++ ){
     zVecRandUniform( u, -1, 1 );
     zVecRandUniform( y, -1, 1 );
+    for( j=0; j<2; j++ ){ /* a part of the measurement randomly selected */
+      if( zRandI( 0, 1 ) ){
+        dzKFMeasEnable( &kf, j );
+        dzEKFMeasEnable( &ekf, j );
+        dzEKFMeasEnable( &ekf_num, j );
+      } else{
+        dzKFMeasDisable( &kf, j );
+        dzEKFMeasDisable( &ekf, j );
+        dzEKFMeasDisable( &ekf_num, j );
+      }
+    }
     if( !dzKFUpdate( &kf, u, y, DT ) ||
         !dzEKFUpdate( &ekf, i*DT, u, y, DT ) ||
         !dzEKFUpdate( &ekf_num, i*DT, u, y, DT ) ) result_corr = false;
     if( ( e = vec_dist_rel( dzEKFState(&ekf), dzKFState(&kf) ) ) > err ) err = e;
     if( ( e = mat_dist_rel( dzEKFCov(&ekf), dzKFCov(&kf) ) ) > err ) err = e;
+    if( ( e = vec_dist_rel( dzEKFInnov(&ekf), dzKFInnov(&kf) ) ) > err ) err = e;
+    if( ( e = mat_dist_rel( dzEKFInnovCov(&ekf), dzKFInnovCov(&kf) ) ) > err ) err = e;
+    if( ( e = fabs( dzEKFNIS(&ekf) - dzKFNIS(&kf) ) / ( 1 + dzKFNIS(&kf) ) ) > err ) err = e;
     if( ( e = vec_dist_rel( dzEKFState(&ekf_num), dzKFState(&kf) ) ) > err_num ) err_num = e;
     if( ( e = mat_dist_rel( dzEKFCov(&ekf_num), dzKFCov(&kf) ) ) > err_num ) err_num = e;
   }
   if( err > 1.0e-10 ) eprintf( "difference from the Kalman filter = %g\n", err );
   if( err_num > 1.0e-8 ) eprintf( "difference from the Kalman filter (numerical Jacobian) = %g\n", err_num );
-  zAssert( dzEKFUpdate (linear system), result_corr && err <= 1.0e-10 );
+  zAssert( dzEKFUpdate (linear system with measurement masks), result_corr && err <= 1.0e-10 );
   zAssert( dzEKFUpdate (linear system with numerical Jacobian matrices), result_corr && err_num <= 1.0e-8 );
   dzKFDestroy( &kf );
   dzEKFDestroy( &ekf );

@@ -193,9 +193,9 @@ void assert_nees(void)
   dzKF kf;
   zVec x, u, y, e, pe;
   zMat pinv;
-  double h, nees = 0, q[] = { 0.5, 2.0 }, r[] = { 0.1 };
+  double h, nees = 0, nis = 0, q[] = { 0.5, 2.0 }, r[] = { 0.1 };
   int run, i, j, k;
-  bool result;
+  bool result, result_nis;
 
   dzKFAlloc( &kf, 2, 1, 1 );
   /* a damped oscillator driven by an input */
@@ -226,6 +226,7 @@ void assert_nees(void)
       }
       zVecSetElemNC( y, 0, zVecElemNC(x,0) + sqrt( r[0] ) * zRandND( NULL, 0, 1 ) );
       dzKFUpdate( &kf, u, y, DT );
+      nis += dzKFNIS(&kf);
       zVecSub( x, dzKFState(&kf), e );
       zMatInv( dzKFCov(&kf), pinv );
       zMulMatVec( pinv, e, pe );
@@ -236,9 +237,172 @@ void assert_nees(void)
   result = fabs( nees - 2 ) < 0.2;
   if( !result ) eprintf( "averaged NEES = %g (expected 2)\n", nees );
   zAssert( dzKFUpdate (consistency by NEES), result );
+  /* the normalized innovation squared (NIS) averaged is the measurement size if the filter is consistent. */
+  nis /= N_RUN * N_NEES_STEP;
+  result_nis = fabs( nis - 1 ) < 0.1;
+  if( !result_nis ) eprintf( "averaged NIS = %g (expected 1)\n", nis );
+  zAssert( dzKFUpdate (consistency by NIS), result_nis );
   dzKFDestroy( &kf );
   zVecFreeAtOnce( 5, x, u, y, e, pe );
   zMatFree( pinv );
+}
+
+/* the innovation, its covariance and the normalized innovation squared are those before the correction. */
+void assert_innov(void)
+{
+  dzKF kf;
+  zVec u, y, e, se;
+  zMat s, sinv;
+  double nis;
+  int k;
+  bool result = true;
+
+  dzKFAlloc( &kf, 3, 2, 2 );
+  u = zVecAlloc( 2 );
+  y = zVecAlloc( 2 );
+  e = zVecAlloc( 2 );
+  se = zVecAlloc( 2 );
+  s = zMatAllocSqr( 2 );
+  sinv = zMatAllocSqr( 2 );
+  for( k=0; k<100; k++ ){
+    zMatRandUniform( dzKFLin(&kf)->c, -1, 1 );
+    zMatRandUniform( dzKFLin(&kf)->d, -1, 1 );
+    rand_psd( dzKFCov(&kf), -1, 1 );
+    rand_psd( dzKFMeasNoiseCov(&kf), -1, 1 );
+    zVecRandUniform( dzKFState(&kf), -1, 1 );
+    zVecRandUniform( u, -1, 1 );
+    zVecRandUniform( y, -1, 1 );
+    /* e = y - C x - D u, S = C P C^T + R, NIS = e^T S^-1 e */
+    zMulMatVec( dzKFLin(&kf)->c, dzKFState(&kf), e );
+    zVecSubDRC( e, y );
+    zVecRevDRC( e );
+    zMulMatVec( dzKFLin(&kf)->d, u, se );
+    zVecSubDRC( e, se );
+    zMulMatMatT( dzKFCov(&kf), dzKFLin(&kf)->c, kf.data._ph );
+    zMulMatMat( dzKFLin(&kf)->c, kf.data._ph, s );
+    zMatAddDRC( s, dzKFMeasNoiseCov(&kf) );
+    zMatInv( s, sinv );
+    zMulMatVec( sinv, e, se );
+    nis = zVecInnerProd( e, se );
+    if( !dzKFCorrect( &kf, u, y ) ||
+        !zVecEqual( dzKFInnov(&kf), e, 1.0e-12 ) ||
+        !zMatEqual( dzKFInnovCov(&kf), s, 1.0e-12 ) ||
+        !zIsTol( dzKFNIS(&kf) - nis, 1.0e-10 * ( 1 + nis ) ) ){
+      eprintf( "NIS = %.15g, expected %.15g\n", dzKFNIS(&kf), nis );
+      result = false;
+    }
+  }
+  zAssert( dzKFCorrect (innovation and normalized innovation squared), result );
+  dzKFDestroy( &kf );
+  zVecFreeAtOnce( 4, u, y, e, se );
+  zMatFreeAtOnce( 2, s, sinv );
+}
+
+/* a measurement of which the normalized innovation squared exceeds the gate is rejected. */
+void assert_gate(void)
+{
+  dzKF kf;
+  zVec u, y, x;
+  zMat p, k;
+  bool result_accept, result_reject, result_update;
+
+  create_scalar_kf( &kf, -1, 1, 1 ); /* S = P + R = 2 */
+  dzKFGate(&kf) = 6.63; /* 99% point of the chi-square distribution of one degree of freedom */
+  u = zVecAlloc( 1 );
+  y = zVecCreateList( 1, 2.0 ); /* NIS = 2^2 / 2 = 2 */
+  result_accept = dzKFCorrect( &kf, u, y ) && zIsTol( dzKFNIS(&kf) - 2, zTOL ) && !zVecIsTiny( dzKFState(&kf) );
+  x = zVecClone( dzKFState(&kf) );
+  p = zMatClone( dzKFCov(&kf) );
+  k = zMatClone( dzKFGain(&kf) );
+  zVecSetElemNC( y, 0, zVecElemNC(x,0) + 10 ); /* NIS = 10^2 / S > 6.63 */
+  result_reject = !dzKFCorrect( &kf, u, y ) && dzKFNIS(&kf) > 6.63 &&
+    zIsTol( zVecElemNC(dzKFInnov(&kf),0) - 10, zTOL ) &&
+    zVecEqual( dzKFState(&kf), x, 0 ) && zMatEqual( dzKFCov(&kf), p, 0 ) && zMatEqual( dzKFGain(&kf), k, 0 );
+  /* the estimate is predicted, while the correction is skipped */
+  result_update = !dzKFUpdate( &kf, u, y, DT ) && !zVecEqual( dzKFState(&kf), x, 0 );
+  zAssert( dzKFCorrect (gate of the normalized innovation squared), result_accept && result_reject && result_update );
+  dzKFDestroy( &kf );
+  zVecFreeAtOnce( 3, u, y, x );
+  zMatFreeAtOnce( 2, p, k );
+}
+
+/* a correction with a part of the measurement selected by the mask is compared with that of a filter of
+ * which the measurement consists only of the selected components. */
+#define N_MASK_STEP 300
+void assert_mask(void)
+{
+  dzKF kf, kfs[8];
+  zVec u, y, ys;
+  int sel[3], i, j, k, l, m, pattern;
+  bool result = true, ret;
+
+  dzKFAlloc( &kf, 3, 2, 3 );
+  zMatRandUniform( dzKFLin(&kf)->a, -3, 3 );
+  for( i=0; i<3; i++ ) zMatElemNC(dzKFLin(&kf)->a,i,i) -= 3;
+  zMatRandUniform( dzKFLin(&kf)->b, -1, 1 );
+  zMatRandUniform( dzKFLin(&kf)->c, -1, 1 );
+  zMatRandUniform( dzKFLin(&kf)->d, -1, 1 );
+  rand_psd( dzKFProcNoiseCov(&kf), -1, 1 );
+  rand_psd( dzKFMeasNoiseCov(&kf), -1, 1 ); /* not diagonal */
+  for( i=0; i<3; i++ ) zMatElemNC(dzKFMeasNoiseCov(&kf),i,i) += 0.1;
+  /* filters of the measurement of the components selected by the patterns 1, ..., 7 */
+  for( pattern=1; pattern<8; pattern++ ){
+    for( m=0, j=0; j<3; j++ ) if( pattern & ( 1 << j ) ) sel[m++] = j;
+    dzKFAlloc( &kfs[pattern], 3, 2, m );
+    zMatCopy( dzKFLin(&kf)->a, dzKFLin(&kfs[pattern])->a );
+    zMatCopy( dzKFLin(&kf)->b, dzKFLin(&kfs[pattern])->b );
+    for( k=0; k<m; k++ ){
+      for( l=0; l<3; l++ ) zMatSetElemNC( dzKFLin(&kfs[pattern])->c, k, l, zMatElemNC(dzKFLin(&kf)->c,sel[k],l) );
+      for( l=0; l<2; l++ ) zMatSetElemNC( dzKFLin(&kfs[pattern])->d, k, l, zMatElemNC(dzKFLin(&kf)->d,sel[k],l) );
+      for( l=0; l<m; l++ ) zMatSetElemNC( dzKFMeasNoiseCov(&kfs[pattern]), k, l, zMatElemNC(dzKFMeasNoiseCov(&kf),sel[k],sel[l]) );
+    }
+  }
+  u = zVecAlloc( 2 );
+  y = zVecAlloc( 3 );
+  for( i=0; i<N_MASK_STEP; i++ ){
+    zVecRandUniform( u, -1, 1 );
+    zVecRandUniform( y, -1, 1 );
+    dzKFPredict( &kf, u, DT );
+    pattern = zRandI( 0, 7 );
+    for( j=0; j<3; j++ ){
+      if( pattern & ( 1 << j ) )
+        dzKFMeasEnable( &kf, j );
+      else
+        dzKFMeasDisable( &kf, j );
+      if( dzKFMeasIsEnabled( &kf, j ) != ( ( pattern & ( 1 << j ) ) != 0 ) ) result = false;
+    }
+    if( pattern == 0 ){ /* no measurement */
+      zVecCopy( dzKFState(&kf), dzKFState(&kfs[7]) );
+      zMatCopy( dzKFCov(&kf), dzKFCov(&kfs[7]) );
+      if( !dzKFCorrect( &kf, u, y ) || dzKFNIS(&kf) != 0 ||
+          !zVecEqual( dzKFState(&kf), dzKFState(&kfs[7]), 0 ) || !zMatEqual( dzKFCov(&kf), dzKFCov(&kfs[7]), 0 ) )
+        result = false;
+      continue;
+    }
+    for( m=0, j=0; j<3; j++ ) if( pattern & ( 1 << j ) ) sel[m++] = j;
+    ys = zVecAlloc( m );
+    for( k=0; k<m; k++ ) zVecSetElemNC( ys, k, zVecElemNC(y,sel[k]) );
+    zVecCopy( dzKFState(&kf), dzKFState(&kfs[pattern]) );
+    zMatCopy( dzKFCov(&kf), dzKFCov(&kfs[pattern]) );
+    ret = dzKFCorrect( &kf, u, y );
+    if( !ret || !dzKFCorrect( &kfs[pattern], u, ys ) ||
+        zVecSizeNC(dzKFInnov(&kf)) != m || zMatRowSizeNC(dzKFInnovCov(&kf)) != m || zMatColSizeNC(dzKFGain(&kf)) != m ||
+        !zVecEqual( dzKFState(&kf), dzKFState(&kfs[pattern]), 1.0e-12 ) ||
+        !zMatEqual( dzKFCov(&kf), dzKFCov(&kfs[pattern]), 1.0e-12 ) ||
+        !zVecEqual( dzKFInnov(&kf), dzKFInnov(&kfs[pattern]), 1.0e-12 ) ||
+        !zMatEqual( dzKFInnovCov(&kf), dzKFInnovCov(&kfs[pattern]), 1.0e-12 ) ||
+        !zMatEqual( dzKFGain(&kf), dzKFGain(&kfs[pattern]), 1.0e-12 ) ||
+        !zIsTol( dzKFNIS(&kf) - dzKFNIS(&kfs[pattern]), 1.0e-10 * ( 1 + dzKFNIS(&kf) ) ) ){
+      eprintf( "step %d, pattern %d: mismatch\n", i, pattern );
+      result = false;
+    }
+    zVecFree( ys );
+  }
+  zAssert( dzKFCorrect (measurement mask), result );
+  dzKFDestroy( &kf );
+  for( pattern=1; pattern<8; pattern++ ) dzKFDestroy( &kfs[pattern] );
+  zVecFree( u );
+  zVecFree( y );
 }
 
 void assert_correct_fail(void)
@@ -255,7 +419,8 @@ void assert_correct_fail(void)
   y = zVecCreateList( 1, 5.0 );
   x = zVecClone( dzKFState(&kf) );
   eprintf( "(an error message about the covariance of the innovation is expected to follow.)\n" );
-  result = !dzKFCorrect( &kf, u, y ) && zVecEqual( dzKFState(&kf), x, zTOL ) && zMatIsTiny( dzKFCov(&kf) );
+  result = !dzKFCorrect( &kf, u, y ) && zVecEqual( dzKFState(&kf), x, zTOL ) && zMatIsTiny( dzKFCov(&kf) ) &&
+    dzKFNIS(&kf) == -1;
   zAssert( dzKFCorrect (singular covariance of the innovation), result );
   dzKFDestroy( &kf );
   zVecFreeAtOnce( 3, u, y, x );
@@ -263,7 +428,7 @@ void assert_correct_fail(void)
 
 bool kf_is_cleared(dzKF *kf)
 {
-  return !dzKFLin(kf)->a && !dzKFLin(kf)->d && !dzKFState(kf) && !dzKFCov(kf) && !kf->_xp ? true : false;
+  return !dzKFLin(kf)->a && !dzKFLin(kf)->d && !dzKFState(kf) && !dzKFCov(kf) && !dzKFMeasMask(kf) && !kf->_xp ? true : false;
 }
 
 void assert_alloc(void)
@@ -274,12 +439,14 @@ void assert_alloc(void)
 
   ident = zMatAllocSqr( 3 );
   zMatIdent( ident );
-  result_default = dzKFAlloc( &kf, 3, 2, 1 ) &&
+  result_default = dzKFAlloc( &kf, 3, 2, 2 ) &&
     zVecIsTiny( dzKFState(&kf) ) && zMatEqual( dzKFCov(&kf), ident, 0 ) &&
     zMatEqual( dzKFInitCov(&kf), ident, 0 ) &&
     zMatIsTiny( dzKFProcNoiseCov(&kf) ) &&
-    zMatRowSizeNC(dzKFMeasNoiseCov(&kf)) == 1 && zMatElemNC(dzKFMeasNoiseCov(&kf),0,0) == 1 &&
-    dzKFDim(&kf) == 3 && dzKFInputSize(&kf) == 2 && dzKFMeasSize(&kf) == 1;
+    zMatRowSizeNC(dzKFMeasNoiseCov(&kf)) == 2 && zMatElemNC(dzKFMeasNoiseCov(&kf),0,0) == 1 &&
+    zMatElemNC(dzKFMeasNoiseCov(&kf),1,1) == 1 && zMatElemNC(dzKFMeasNoiseCov(&kf),0,1) == 0 &&
+    dzKFMeasIsEnabled( &kf, 0 ) && dzKFMeasIsEnabled( &kf, 1 ) && zIsInf( dzKFGate(&kf) ) == 1 &&
+    dzKFDim(&kf) == 3 && dzKFInputSize(&kf) == 2 && dzKFMeasSize(&kf) == 2;
   dzKFDestroy( &kf );
   result_default = result_default && kf_is_cleared( &kf );
   zMatFree( ident );
@@ -417,6 +584,9 @@ int main(void)
   assert_mimo_decoupled();
   assert_cov_property();
   assert_nees();
+  assert_innov();
+  assert_gate();
+  assert_mask();
   assert_correct_fail();
   assert_alloc();
   assert_ztk();

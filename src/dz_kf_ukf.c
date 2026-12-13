@@ -228,6 +228,7 @@ bool dzUKFCorrect(dzUKF *ukf, double t, const zVec input, const zVec meas)
     return false;
   }
   x = zVecBufNC(dzUKFState(ukf));
+  _dzKFDataResetSize( &ukf->data );
   /* predicted measurements at the center point and the pairs of sigma points */
   zVecCopyNC( dzUKFState(ukf), ukf->_xs );
   dzNLinOutput( dzUKFNLin(ukf), t, ukf->_xs, input, ukf->_yhat );
@@ -251,13 +252,13 @@ bool dzUKFCorrect(dzUKF *ukf, double t, const zVec input, const zVec meas)
     for( j=0; j<m; j++ ) yi[j] -= zVecElemNC(ukf->_yhat,j);
   }
   /* covariance of the predicted measurement */
-  zMatZero( ukf->data._s );
+  zMatZero( ukf->data.s );
   for( k=0; k<=2*r; k++ ){
     yi = zMatRowBufNC(ukf->_ys,k);
     w0 = k == 0 ? ukf->_wc0 + 2 * ( n - r ) * ukf->_wi : ukf->_wi;
     for( i=0; i<m; i++ )
       for( j=0; j<m; j++ )
-        zMatElemNC(ukf->data._s,i,j) += w0 * yi[i] * yi[j];
+        zMatElemNC(ukf->data.s,i,j) += w0 * yi[i] * yi[j];
   }
   /* cross covariance of the state and the measurement g sum_k l_k ( Y+_k - Y-_k )^T */
   g = ukf->_gamma * ukf->_wi;

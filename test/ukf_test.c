@@ -72,7 +72,7 @@ bool check_linear(int rank_p0, int rank_q, double alpha, double beta, double kap
   dzUKF ukf;
   zVec u, y;
   double err = 0, e;
-  int i;
+  int i, j;
   bool result = true;
 
   dzKFAlloc( &kf, 3, 2, 2 );
@@ -98,9 +98,21 @@ bool check_linear(int rank_p0, int rank_q, double alpha, double beta, double kap
   for( i=0; i<N_STEP; i++ ){
     zVecRandUniform( u, -1, 1 );
     zVecRandUniform( y, -1, 1 );
+    for( j=0; j<2; j++ ){ /* a part of the measurement randomly selected */
+      if( zRandI( 0, 1 ) ){
+        dzKFMeasEnable( &kf, j );
+        dzUKFMeasEnable( &ukf, j );
+      } else{
+        dzKFMeasDisable( &kf, j );
+        dzUKFMeasDisable( &ukf, j );
+      }
+    }
     if( !dzKFUpdate( &kf, u, y, DT ) || !dzUKFUpdate( &ukf, i*DT, u, y, DT ) ) result = false;
     if( ( e = vec_dist_rel( dzUKFState(&ukf), dzKFState(&kf) ) ) > err ) err = e;
     if( ( e = mat_dist_rel( dzUKFCov(&ukf), dzKFCov(&kf) ) ) > err ) err = e;
+    if( ( e = vec_dist_rel( dzUKFInnov(&ukf), dzKFInnov(&kf) ) ) > err ) err = e;
+    if( ( e = mat_dist_rel( dzUKFInnovCov(&ukf), dzKFInnovCov(&kf) ) ) > err ) err = e;
+    if( ( e = fabs( dzUKFNIS(&ukf) - dzKFNIS(&kf) ) / ( 1 + dzKFNIS(&kf) ) ) > err ) err = e;
   }
   if( err > tol ) eprintf( "difference from the Kalman filter = %g\n", err );
   dzKFDestroy( &kf );
@@ -112,7 +124,7 @@ bool check_linear(int rank_p0, int rank_q, double alpha, double beta, double kap
 
 void assert_linear(void)
 {
-  zAssert( dzUKFUpdate (linear system), check_linear( 3, 3, 1, 2, 0, 1.0e-10 ) );
+  zAssert( dzUKFUpdate (linear system with measurement masks), check_linear( 3, 3, 1, 2, 0, 1.0e-10 ) );
   zAssert( dzUKFUpdate (linear system with other parameters), check_linear( 3, 3, 0.5, 0, 1, 1.0e-10 ) );
   zAssert( dzUKFUpdate (linear system with degenerated covariances), check_linear( 1, 1, 1, 2, 0, 1.0e-10 ) );
 }
@@ -289,7 +301,7 @@ void assert_fail(void)
   dzUKF ukf;
   zVec u, y, x;
   zMat p;
-  bool result_pd, result_innov;
+  bool result_pd, result_innov, result_gate;
 
   u = zVecAlloc( 1 );
   y = zVecCreateList( 1, 0.5 );
@@ -313,7 +325,21 @@ void assert_fail(void)
   result_innov = !dzUKFCorrect( &ukf, 0, u, y ) && zVecEqual( dzUKFState(&ukf), x, 0 ) && zMatIsTiny( dzUKFCov(&ukf) );
   dzUKFDestroy( &ukf );
   zVecFree( x );
+  /* a measurement rejected by the gate */
+  create_pend_ukf( &ukf, 0, 0.01, 0.01 );
+  dzUKFGate(&ukf) = 6.63;
+  x = zVecClone( dzUKFState(&ukf) );
+  p = zMatClone( dzUKFCov(&ukf) );
+  zVecSetElemNC( y, 0, 0.9 ); /* far from the predicted measurement sin 0 = 0 */
+  result_gate = !dzUKFCorrect( &ukf, 0, u, y ) && dzUKFNIS(&ukf) > 6.63 &&
+    zVecEqual( dzUKFState(&ukf), x, 0 ) && zMatEqual( dzUKFCov(&ukf), p, 0 );
+  zVecSetElemNC( y, 0, 0.05 );
+  result_gate = result_gate && dzUKFCorrect( &ukf, 0, u, y ) && dzUKFNIS(&ukf) < 6.63;
+  dzUKFDestroy( &ukf );
+  zVecFree( x );
+  zMatFree( p );
   zAssert( dzUKFPredict + dzUKFCorrect (indefinite covariance), result_pd );
+  zAssert( dzUKFCorrect (gate of the normalized innovation squared), result_gate );
   zAssert( dzUKFCorrect (singular covariance of the innovation), result_innov );
   zVecFreeAtOnce( 2, u, y );
 }

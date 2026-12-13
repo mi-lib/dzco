@@ -81,13 +81,36 @@ __BEGIN_DECLS
  * dzUKFMeasNoiseCov() is the covariance R of the measurement noise. They are the zero matrix and the
  * identity matrix by default, respectively.
  * dzUKFGain() is the Kalman gain used in the last correction.
+ * dzUKFInnov() and dzUKFInnovCov() are the innovation, namely, the difference between the measurement and
+ * the predicted one, and its covariance in the last correction, respectively. dzUKFNIS() is the
+ * normalized innovation squared (NIS) e^T S^-1 e in the last correction, where e is the innovation and
+ * S is its covariance, which follows the chi-square distribution with the degrees of freedom of the
+ * measurement size if the filter is consistent. It is -1 if S was not positive definite.
+ * dzUKFGate() is the gate of the NIS, beyond which a measurement is rejected as an outlier without
+ * correcting the estimate. It is infinity by default, so that no measurement is rejected. It can be
+ * set, e.g., for the 99% point of the chi-square distribution.
+ * dzUKFMeasMask() is an array of boolean flags to enable the components of the measurement in the
+ * correction, all of which are true by default. dzUKFMeasEnable() and dzUKFMeasDisable() enable and
+ * disable the \a i-th component, respectively, and dzUKFMeasIsEnabled() checks if it is enabled. If some
+ * components are disabled, e.g., when some sensors are not available, the estimate is corrected only
+ * with the enabled components, for which the sizes of the innovation, its covariance and the Kalman
+ * gain are reduced. The flags are kept until they are changed. If all the components are disabled, the
+ * correction is skipped.
  */
-#define dzUKFState(ukf)        ( (ukf)->data.x )
-#define dzUKFCov(ukf)          ( (ukf)->data.p )
-#define dzUKFInitCov(ukf)      ( (ukf)->data.p0 )
-#define dzUKFProcNoiseCov(ukf) ( (ukf)->data.q )
-#define dzUKFMeasNoiseCov(ukf) ( (ukf)->data.r )
-#define dzUKFGain(ukf)         ( (ukf)->data.k )
+#define dzUKFState(ukf)           dzKFDataState( &(ukf)->data )
+#define dzUKFCov(ukf)             dzKFDataCov( &(ukf)->data )
+#define dzUKFInitCov(ukf)         dzKFDataInitCov( &(ukf)->data )
+#define dzUKFProcNoiseCov(ukf)    dzKFDataProcNoiseCov( &(ukf)->data )
+#define dzUKFMeasNoiseCov(ukf)    dzKFDataMeasNoiseCov( &(ukf)->data )
+#define dzUKFGain(ukf)            dzKFDataGain( &(ukf)->data )
+#define dzUKFInnov(ukf)           dzKFDataInnov( &(ukf)->data )
+#define dzUKFInnovCov(ukf)        dzKFDataInnovCov( &(ukf)->data )
+#define dzUKFNIS(ukf)             dzKFDataNIS( &(ukf)->data )
+#define dzUKFGate(ukf)            dzKFDataGate( &(ukf)->data )
+#define dzUKFMeasMask(ukf)        dzKFDataMeasMask( &(ukf)->data )
+#define dzUKFMeasEnable(ukf,i)    dzKFDataMeasEnable( &(ukf)->data, i )
+#define dzUKFMeasDisable(ukf,i)   dzKFDataMeasDisable( &(ukf)->data, i )
+#define dzUKFMeasIsEnabled(ukf,i) dzKFDataMeasIsEnabled( &(ukf)->data, i )
 
 /*! \brief parameters of the unscented transform of an unscented Kalman filter.
  *
@@ -169,8 +192,8 @@ __DZCO_EXPORT void dzUKFDestroy(dzUKF *ukf);
  * it returns the false value without modifying the estimate.
  *
  * dzUKFCorrect() returns the true value if it succeeds. If the covariance is not positive semidefinite,
- * or the covariance of the innovation is not positive definite, it returns the false value without
- * modifying the estimate.
+ * the covariance of the innovation is not positive definite, or the measurement is rejected by the gate
+ * (see dzUKFGate()), it returns the false value without modifying the estimate.
  *
  * dzUKFUpdate() returns the true value if both the prediction and the correction succeed. Otherwise,
  * it returns the false value. If the prediction fails, the correction is not conducted.

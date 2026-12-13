@@ -53,13 +53,36 @@ __BEGIN_DECLS
  * is the covariance R of the measurement noise. They are the zero matrix and the identity matrix by
  * default, respectively.
  * dzKFGain() is the Kalman gain used in the last correction.
+ * dzKFInnov() and dzKFInnovCov() are the innovation, namely, the difference between the measurement and
+ * the predicted one, and its covariance in the last correction, respectively. dzKFNIS() is the
+ * normalized innovation squared (NIS) e^T S^-1 e in the last correction, where e is the innovation and
+ * S is its covariance, which follows the chi-square distribution with the degrees of freedom of the
+ * measurement size if the filter is consistent. It is -1 if S was not positive definite.
+ * dzKFGate() is the gate of the NIS, beyond which a measurement is rejected as an outlier without
+ * correcting the estimate. It is infinity by default, so that no measurement is rejected. It can be
+ * set, e.g., for the 99% point of the chi-square distribution.
+ * dzKFMeasMask() is an array of boolean flags to enable the components of the measurement in the
+ * correction, all of which are true by default. dzKFMeasEnable() and dzKFMeasDisable() enable and
+ * disable the \a i-th component, respectively, and dzKFMeasIsEnabled() checks if it is enabled. If some
+ * components are disabled, e.g., when some sensors are not available, the estimate is corrected only
+ * with the enabled components, for which the sizes of the innovation, its covariance and the Kalman
+ * gain are reduced. The flags are kept until they are changed. If all the components are disabled, the
+ * correction is skipped.
  */
-#define dzKFState(kf)        ( (kf)->data.x )
-#define dzKFCov(kf)          ( (kf)->data.p )
-#define dzKFInitCov(kf)      ( (kf)->data.p0 )
-#define dzKFProcNoiseCov(kf) ( (kf)->data.q )
-#define dzKFMeasNoiseCov(kf) ( (kf)->data.r )
-#define dzKFGain(kf)         ( (kf)->data.k )
+#define dzKFState(kf)           dzKFDataState( &(kf)->data )
+#define dzKFCov(kf)             dzKFDataCov( &(kf)->data )
+#define dzKFInitCov(kf)         dzKFDataInitCov( &(kf)->data )
+#define dzKFProcNoiseCov(kf)    dzKFDataProcNoiseCov( &(kf)->data )
+#define dzKFMeasNoiseCov(kf)    dzKFDataMeasNoiseCov( &(kf)->data )
+#define dzKFGain(kf)            dzKFDataGain( &(kf)->data )
+#define dzKFInnov(kf)           dzKFDataInnov( &(kf)->data )
+#define dzKFInnovCov(kf)        dzKFDataInnovCov( &(kf)->data )
+#define dzKFNIS(kf)             dzKFDataNIS( &(kf)->data )
+#define dzKFGate(kf)            dzKFDataGate( &(kf)->data )
+#define dzKFMeasMask(kf)        dzKFDataMeasMask( &(kf)->data )
+#define dzKFMeasEnable(kf,i)    dzKFDataMeasEnable( &(kf)->data, i )
+#define dzKFMeasDisable(kf,i)   dzKFDataMeasDisable( &(kf)->data, i )
+#define dzKFMeasIsEnabled(kf,i) dzKFDataMeasIsEnabled( &(kf)->data, i )
 
 /*! \brief initialize, allocate and destroy a Kalman filter.
  *
@@ -109,8 +132,8 @@ __DZCO_EXPORT void dzKFDestroy(dzKF *kf);
  * of Kalman filters.
  *
  * dzKFCorrect() and dzKFUpdate() return the true value if they succeed in the correction. If the
- * covariance of the innovation is not positive definite, they return the false value, where the
- * estimate is not corrected.
+ * covariance of the innovation is not positive definite, or the measurement is rejected by the gate
+ * (see dzKFGate()), they return the false value, where the estimate is not corrected.
  * \notes
  * They do not check the sizes of the given vectors.
  */

@@ -53,13 +53,36 @@ __BEGIN_DECLS
  * dzEKFMeasNoiseCov() is the covariance R of the measurement noise. They are the zero matrix and the
  * identity matrix by default, respectively.
  * dzEKFGain() is the Kalman gain used in the last correction.
+ * dzEKFInnov() and dzEKFInnovCov() are the innovation, namely, the difference between the measurement and
+ * the predicted one, and its covariance in the last correction, respectively. dzEKFNIS() is the
+ * normalized innovation squared (NIS) e^T S^-1 e in the last correction, where e is the innovation and
+ * S is its covariance, which follows the chi-square distribution with the degrees of freedom of the
+ * measurement size if the filter is consistent. It is -1 if S was not positive definite.
+ * dzEKFGate() is the gate of the NIS, beyond which a measurement is rejected as an outlier without
+ * correcting the estimate. It is infinity by default, so that no measurement is rejected. It can be
+ * set, e.g., for the 99% point of the chi-square distribution.
+ * dzEKFMeasMask() is an array of boolean flags to enable the components of the measurement in the
+ * correction, all of which are true by default. dzEKFMeasEnable() and dzEKFMeasDisable() enable and
+ * disable the \a i-th component, respectively, and dzEKFMeasIsEnabled() checks if it is enabled. If some
+ * components are disabled, e.g., when some sensors are not available, the estimate is corrected only
+ * with the enabled components, for which the sizes of the innovation, its covariance and the Kalman
+ * gain are reduced. The flags are kept until they are changed. If all the components are disabled, the
+ * correction is skipped.
  */
-#define dzEKFState(ekf)        ( (ekf)->data.x )
-#define dzEKFCov(ekf)          ( (ekf)->data.p )
-#define dzEKFInitCov(ekf)      ( (ekf)->data.p0 )
-#define dzEKFProcNoiseCov(ekf) ( (ekf)->data.q )
-#define dzEKFMeasNoiseCov(ekf) ( (ekf)->data.r )
-#define dzEKFGain(ekf)         ( (ekf)->data.k )
+#define dzEKFState(ekf)           dzKFDataState( &(ekf)->data )
+#define dzEKFCov(ekf)             dzKFDataCov( &(ekf)->data )
+#define dzEKFInitCov(ekf)         dzKFDataInitCov( &(ekf)->data )
+#define dzEKFProcNoiseCov(ekf)    dzKFDataProcNoiseCov( &(ekf)->data )
+#define dzEKFMeasNoiseCov(ekf)    dzKFDataMeasNoiseCov( &(ekf)->data )
+#define dzEKFGain(ekf)            dzKFDataGain( &(ekf)->data )
+#define dzEKFInnov(ekf)           dzKFDataInnov( &(ekf)->data )
+#define dzEKFInnovCov(ekf)        dzKFDataInnovCov( &(ekf)->data )
+#define dzEKFNIS(ekf)             dzKFDataNIS( &(ekf)->data )
+#define dzEKFGate(ekf)            dzKFDataGate( &(ekf)->data )
+#define dzEKFMeasMask(ekf)        dzKFDataMeasMask( &(ekf)->data )
+#define dzEKFMeasEnable(ekf,i)    dzKFDataMeasEnable( &(ekf)->data, i )
+#define dzEKFMeasDisable(ekf,i)   dzKFDataMeasDisable( &(ekf)->data, i )
+#define dzEKFMeasIsEnabled(ekf,i) dzKFDataMeasIsEnabled( &(ekf)->data, i )
 
 /*! \brief initialize, allocate and destroy an extended Kalman filter.
  *
@@ -114,8 +137,8 @@ __DZCO_EXPORT void dzEKFDestroy(dzEKF *ekf);
  * of Kalman filters.
  *
  * dzEKFCorrect() and dzEKFUpdate() return the true value if they succeed in the correction. If the
- * covariance of the innovation is not positive definite, they return the false value, where the
- * estimate is not corrected.
+ * covariance of the innovation is not positive definite, or the measurement is rejected by the gate
+ * (see dzEKFGate()), they return the false value, where the estimate is not corrected.
  * \notes
  * They do not check the sizes of the given vectors.
  * An instance of dzEKF cannot be updated in more than one thread at a time.
