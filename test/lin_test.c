@@ -211,11 +211,17 @@ void assert_mimo_decoupled(void)
 }
 
 /* the double integrator dx1 = x2, dx2 = u has the optimal gain (1/sqrt(r), sqrt(2sqrt(r)+q2)/sqrt(r))
- * for the weights Q = diag(1,q2) and R = r. */
+ * for the weights Q = diag(1,q2) and R = r. The gain is compared with it by the relative error, since
+ * the round-off error of the solution P of Riccati equation is amplified by R^-1 in the gain R^-1 B^T P,
+ * which becomes large for a small r. */
 bool check_lqr_double_integrator(zMat f, int row, int col, double q2, double r)
 {
-  return zIsTiny( zMatElemNC(f,row,col) - 1.0/sqrt(r) ) &&
-         zIsTiny( zMatElemNC(f,row,col+1) - sqrt(2*sqrt(r)+q2)/sqrt(r) ) ? true : false;
+  double f1, f2;
+
+  f1 = 1.0 / sqrt( r );
+  f2 = sqrt( 2*sqrt(r) + q2 ) / sqrt( r );
+  return zIsTol( zMatElemNC(f,row,col) - f1, zTOL * f1 ) &&
+         zIsTol( zMatElemNC(f,row,col+1) - f2, zTOL * f2 ) ? true : false;
 }
 
 void assert_lqr(void)
@@ -273,8 +279,8 @@ void assert_lqr(void)
     for( k=0; k<2; k++ ){
       if( !check_lqr_double_integrator( opt_gain2, k, 2*k, zVecElemNC(q2,2*k+1), zVecElemNC(r2,k) ) )
         result_mimo = false;
-      for( j=0; j<4; j++ ) /* no coupling */
-        if( j / 2 != k && !zIsTiny( zMatElemNC(opt_gain2,k,j) ) ) result_mimo = false;
+      for( j=0; j<4; j++ ) /* no coupling relative to the gain of the corresponding input */
+        if( j / 2 != k && !zIsTol( zMatElemNC(opt_gain2,k,j), zTOL * zMatElemNC(opt_gain2,k,2*k+1) ) ) result_mimo = false;
     }
     if( !result_mimo ) break;
   }

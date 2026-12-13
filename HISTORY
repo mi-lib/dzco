@@ -1,3 +1,4 @@
+2026.12.13. Modified check_lqr_double_integrator and assert_lqr of lin_test to compare the optimal gains and their coupling terms by the relative errors to the gains, which fixed the occasional failure for small weights of the inputs. [test]
 2026.12.13. Modified the accessors of KF, EKF and UKF to the common data to be aliases of those of dzKFData. [dz_kf_kf, dz_kf_ekf, dz_kf_ukf]
 2026.12.13. Added dzKFDataState, dzKFDataCov, dzKFDataInitCov, dzKFDataProcNoiseCov, dzKFDataMeasNoiseCov, dzKFDataGain, dzKFDataInnov, dzKFDataInnovCov, dzKFDataNIS, dzKFDataGate, dzKFDataMeasMask, dzKFDataMeasEnable, dzKFDataMeasDisable, and dzKFDataMeasIsEnabled. [dz_kf]
 2026.12.13. Modified assert_alloc of kf_test to check the default mask and gate. [test]
