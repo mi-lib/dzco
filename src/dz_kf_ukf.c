@@ -97,7 +97,7 @@ static zVec _dzUKFSigmaPoint(dzUKF *ukf, const double *x, int j, double sign)
  * with a negative pivot are negated, so that the weighted sample mean and covariance of the sigma
  * points coincide with x and P even if P is slightly indefinite. The weight of the center point is
  * adjusted so that the sum of the weights is one. */
-static zVec _dzUKFStateCovDif(double t, zVec xp, void *util, zVec dxp)
+static zVec _dzUKFStateCovDiff(double t, zVec xp, void *util, zVec dxp)
 {
   dzUKF *ukf;
   double *x, *dx, *dp, *fp, *fm, w, g, df_i;
@@ -113,7 +113,7 @@ static zVec _dzUKFStateCovDif(double t, zVec xp, void *util, zVec dxp)
   for( k=0; k<r; k++ ) sum_sign += zIndexElemNC(ukf->_sign,k);
   /* center point */
   zRawVecCopy( x, zVecBufNC(ukf->_xs), n );
-  dzNLinStateDif( dzUKFNLin(ukf), t, ukf->_xs, ukf->nlin._input, ukf->_f0 );
+  dzNLinStateDiff( dzUKFNLin(ukf), t, ukf->_xs, ukf->nlin._input, ukf->_f0 );
   w = ukf->_wm0 + 2 * ( n - sum_sign ) * ukf->_wi;
   for( i=0; i<n; i++ ){
     dx[i] = w * zVecElemNC(ukf->_f0,i);
@@ -124,8 +124,8 @@ static zVec _dzUKFStateCovDif(double t, zVec xp, void *util, zVec dxp)
   fp = zVecBufNC(ukf->_fp);
   fm = zVecBufNC(ukf->_fm);
   for( k=0; k<r; k++ ){
-    dzNLinStateDif( dzUKFNLin(ukf), t, _dzUKFSigmaPoint( ukf, x, k, 1 ), ukf->nlin._input, ukf->_fp );
-    dzNLinStateDif( dzUKFNLin(ukf), t, _dzUKFSigmaPoint( ukf, x, k,-1 ), ukf->nlin._input, ukf->_fm );
+    dzNLinStateDiff( dzUKFNLin(ukf), t, _dzUKFSigmaPoint( ukf, x, k, 1 ), ukf->nlin._input, ukf->_fp );
+    dzNLinStateDiff( dzUKFNLin(ukf), t, _dzUKFSigmaPoint( ukf, x, k,-1 ), ukf->nlin._input, ukf->_fm );
     w = zIndexElemNC(ukf->_sign,k) * ukf->_wi;
     g = w * ukf->_gamma;
     for( i=0; i<n; i++ ){
@@ -173,7 +173,7 @@ bool dzUKFAlloc(dzUKF *ukf, const dzNLinCom *com, void *util, int dim, int insiz
       !( ukf->_ys = zMatAlloc( 2*dim+1, meassize ) ) ||
       !( ukf->_yhat = zVecAlloc( meassize ) ) ||
       !( ukf->_y = zVecAlloc( meassize ) ) ||
-      !zODECreate( &ukf->_ode, dim + dim*dim, 0, _dzUKFStateCovDif ) ){
+      !zODECreate( &ukf->_ode, dim + dim*dim, 0, _dzUKFStateCovDiff ) ){
     dzUKFDestroy( ukf );
     return false;
   }

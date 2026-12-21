@@ -86,7 +86,7 @@ __DZCO_EXPORT void dzNLinDestroy(dzNLin *nlin);
 
 /*! \brief state equation, output equation and their Jacobian matrices of a nonlinear system.
  *
- * dzNLinStateDif() computes f(\a t,\a x,\a u) of a nonlinear system \a nlin, and puts it into \a dx.
+ * dzNLinStateDiff() computes f(\a t,\a x,\a u) of a nonlinear system \a nlin, and puts it into \a dx.
  *
  * dzNLinOutput() computes h(\a t,\a x,\a u) of \a nlin, and puts it into \a y.
  *
@@ -97,10 +97,10 @@ __DZCO_EXPORT void dzNLinDestroy(dzNLin *nlin);
  * \a x is not necessarily the state of \a nlin; the state of \a nlin is given as \a nlin->x. \a u has to
  * be the null pointer if \a nlin has no input. The sizes of the vectors and the matrices are not checked.
  * \return
- * dzNLinStateDif() returns a pointer \a dx. dzNLinOutput() returns a pointer \a y.
+ * dzNLinStateDiff() returns a pointer \a dx. dzNLinOutput() returns a pointer \a y.
  * dzNLinStateJacobi() and dzNLinOutputJacobi() return a pointer \a jac.
  */
-__DZCO_EXPORT zVec dzNLinStateDif(dzNLin *nlin, double t, const zVec x, const zVec u, zVec dx);
+__DZCO_EXPORT zVec dzNLinStateDiff(dzNLin *nlin, double t, const zVec x, const zVec u, zVec dx);
 __DZCO_EXPORT zVec dzNLinOutput(dzNLin *nlin, double t, const zVec x, const zVec u, zVec y);
 __DZCO_EXPORT zMat dzNLinStateJacobi(dzNLin *nlin, double t, const zVec x, const zVec u, zMat jac);
 __DZCO_EXPORT zMat dzNLinOutputJacobi(dzNLin *nlin, double t, const zVec x, const zVec u, zMat jac);

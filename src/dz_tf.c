@@ -102,7 +102,7 @@ dzTF *dzTFConnect(dzTF *tf, dzTF *ctf)
 }
 
 /* compute the state velocity of the controllable canonical form of a transfer function. */
-static zVec _dzTFStateDif(double t, zVec x, void *util, zVec dx)
+static zVec _dzTFStateDiff(double t, zVec x, void *util, zVec dx)
 {
   dzTF *tf;
   double v;
@@ -136,7 +136,7 @@ static bool _dzTFAllocODE(dzTF *tf)
   if( ( n = dzTFDenDim(tf) ) == 0 ) return true; /* static gain */
   zODEAssign( &tf->_ode, RKG, NULL, NULL ); /* Runge-Kutta-Gill's method */
   if( !( tf->_x = zVecAlloc( n ) ) ||
-      !zODECreate( &tf->_ode, n, 0, _dzTFStateDif ) ){
+      !zODECreate( &tf->_ode, n, 0, _dzTFStateDiff ) ){
     _dzTFDestroyODE( tf );
     return false;
   }

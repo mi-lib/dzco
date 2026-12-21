@@ -7,7 +7,7 @@
 #include <dzco/dz_kf.h>
 
 /* time derivatives of the state estimate and the covariance stacked in a vector as [x; P]. */
-static zVec _dzKFStateCovDif(double t, zVec xp, void *util, zVec dxp)
+static zVec _dzKFStateCovDiff(double t, zVec xp, void *util, zVec dxp)
 {
   dzKF *kf;
   zMat a;
@@ -20,7 +20,7 @@ static zVec _dzKFStateCovDif(double t, zVec xp, void *util, zVec dxp)
   x = zVecBufNC(xp);
   for( i=0; i<n; i++ ) /* dx = A x + B u */
     zVecSetElemNC( dxp, i, zRawVecInnerProd( zMatRowBufNC(a,i), x, n ) + zVecElemNC(kf->_bu,i) );
-  _dzKFDataCovDif( &kf->data, a, x+n, zVecBufNC(dxp)+n ); /* dP = A P + P A^T + Q */
+  _dzKFDataCovDiff( &kf->data, a, x+n, zVecBufNC(dxp)+n ); /* dP = A P + P A^T + Q */
   return dxp;
 }
 
@@ -50,7 +50,7 @@ static bool _dzKFAllocWork(dzKF *kf)
   kf->_y = zVecAlloc( dzKFMeasSize(kf) );
   zODEAssign( &kf->_ode, RKG, NULL, NULL ); /* Runge-Kutta-Gill's method */
   return kf->_xp && kf->_bu && kf->_yhat && kf->_y &&
-         zODECreate( &kf->_ode, n + n*n, 0, _dzKFStateCovDif ) ? true : false;
+         zODECreate( &kf->_ode, n + n*n, 0, _dzKFStateCovDiff ) ? true : false;
 }
 
 /* allocate a Kalman filter. */

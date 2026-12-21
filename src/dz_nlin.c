@@ -20,7 +20,7 @@ dzNLin *dzNLinInit(dzNLin *nlin)
 }
 
 /* the state equation passed to the integrator, which receives the input through the instance. */
-static zVec _dzNLinStateDifODE(double t, zVec x, void *util, zVec dx)
+static zVec _dzNLinStateDiffODE(double t, zVec x, void *util, zVec dx)
 {
   dzNLin *nlin;
 
@@ -53,7 +53,7 @@ bool dzNLinAlloc(dzNLin *nlin, const dzNLinCom *com, void *util, int dim, int in
   nlin->_h1 = zVecAlloc( outsize );
   nlin->_h2 = zVecAlloc( outsize );
   if( !nlin->x || ( insize > 0 && !nlin->_u ) || !nlin->_xd || !nlin->_f1 || !nlin->_f2 || !nlin->_h1 || !nlin->_h2 ||
-      !zODECreate( &nlin->_ode, dim, 0, _dzNLinStateDifODE ) ){
+      !zODECreate( &nlin->_ode, dim, 0, _dzNLinStateDiffODE ) ){
     dzNLinDestroy( nlin );
     return false;
   }
@@ -69,7 +69,7 @@ void dzNLinDestroy(dzNLin *nlin)
 }
 
 /* state equation of a nonlinear system. */
-zVec dzNLinStateDif(dzNLin *nlin, double t, const zVec x, const zVec u, zVec dx)
+zVec dzNLinStateDiff(dzNLin *nlin, double t, const zVec x, const zVec u, zVec dx)
 {
   return nlin->com->f( t, x, u, nlin->util, dx );
 }

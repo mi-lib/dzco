@@ -8,7 +8,7 @@
 
 /* time derivatives of the state estimate and the covariance stacked in a vector as [x; P], where the
  * input held during the prediction is passed through the hidden member _input of the model. */
-static zVec _dzEKFStateCovDif(double t, zVec xp, void *util, zVec dxp)
+static zVec _dzEKFStateCovDiff(double t, zVec xp, void *util, zVec dxp)
 {
   dzEKF *ekf;
   int n;
@@ -16,10 +16,10 @@ static zVec _dzEKFStateCovDif(double t, zVec xp, void *util, zVec dxp)
   ekf = (dzEKF *)util;
   n = dzEKFDim(ekf);
   zRawVecCopy( zVecBufNC(xp), zVecBufNC(ekf->_xs), n );
-  dzNLinStateDif( dzEKFNLin(ekf), t, ekf->_xs, ekf->nlin._input, ekf->_dx ); /* dx = f(t,x,u) */
+  dzNLinStateDiff( dzEKFNLin(ekf), t, ekf->_xs, ekf->nlin._input, ekf->_dx ); /* dx = f(t,x,u) */
   zRawVecCopy( zVecBufNC(ekf->_dx), zVecBufNC(dxp), n );
   dzNLinStateJacobi( dzEKFNLin(ekf), t, ekf->_xs, ekf->nlin._input, ekf->_f );
-  _dzKFDataCovDif( &ekf->data, ekf->_f, zVecBufNC(xp)+n, zVecBufNC(dxp)+n ); /* dP = F P + P F^T + Q */
+  _dzKFDataCovDiff( &ekf->data, ekf->_f, zVecBufNC(xp)+n, zVecBufNC(dxp)+n ); /* dP = F P + P F^T + Q */
   return dxp;
 }
 
@@ -48,7 +48,7 @@ bool dzEKFAlloc(dzEKF *ekf, const dzNLinCom *com, void *util, int dim, int insiz
       !( ekf->_h = zMatAlloc( meassize, dim ) ) ||
       !( ekf->_yhat = zVecAlloc( meassize ) ) ||
       !( ekf->_y = zVecAlloc( meassize ) ) ||
-      !zODECreate( &ekf->_ode, dim + dim*dim, 0, _dzEKFStateCovDif ) ){
+      !zODECreate( &ekf->_ode, dim + dim*dim, 0, _dzEKFStateCovDiff ) ){
     dzEKFDestroy( ekf );
     return false;
   }

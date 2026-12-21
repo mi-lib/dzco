@@ -257,7 +257,7 @@ void _dzKFDataUnstack(dzKFData *data, const zVec xp)
 }
 
 /* time derivative of the covariance dP = F P + P F^T + Q, where P and dP are stored row by row. */
-void _dzKFDataCovDif(const dzKFData *data, const zMat f, const double *p, double *dp)
+void _dzKFDataCovDiff(const dzKFData *data, const zMat f, const double *p, double *dp)
 {
   double v;
   int n, i, j, k;

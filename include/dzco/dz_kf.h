@@ -131,7 +131,7 @@ __DZCO_EXPORT bool dzKFDataCorrect(dzKFData *data, const zVec y, const zVec yhat
 /* internal functions shared by the variations of Kalman filters, which are not for users. */
 __DZCO_EXPORT void _dzKFDataStack(const dzKFData *data, zVec xp);
 __DZCO_EXPORT void _dzKFDataUnstack(dzKFData *data, const zVec xp);
-__DZCO_EXPORT void _dzKFDataCovDif(const dzKFData *data, const zMat f, const double *p, double *dp);
+__DZCO_EXPORT void _dzKFDataCovDiff(const dzKFData *data, const zMat f, const double *p, double *dp);
 __DZCO_EXPORT void _dzKFDataResetSize(dzKFData *data);
 __DZCO_EXPORT bool _dzKFDataCorrectCov(dzKFData *data, const zVec y, const zVec yhat);
 /*! \endcond */
