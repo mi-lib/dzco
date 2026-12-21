@@ -395,7 +395,7 @@ zMat dzLinPoleAssign(const dzLin *c, const zVec pole, zMat f)
 
   zMulMatInvMat( c->a, t, tmp );
   zMulMatMat( t, tmp, a );
-  if( !( eig = zPexExp( pole ) ) ){
+  if( !( eig = zPexExpand( pole ) ) ){
     f = NULL;
     goto TERMINATE;
   }

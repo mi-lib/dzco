@@ -30,8 +30,8 @@ bool dzTFCreateZeroPole(dzTF *tf, zCVec zero, zCVec pole, double gain)
   dzTFInit( tf );
   dzTFZero(tf) = zCVecClone( zero );
   dzTFPole(tf) = zCVecClone( pole );
-  dzTFSetNum( tf, zPexCExp( zero ) );
-  dzTFSetDen( tf, zPexCExp( pole ) );
+  dzTFSetNum( tf, zPexCExpand( zero ) );
+  dzTFSetDen( tf, zPexCExpand( pole ) );
   if( !dzTFNum(tf) || !dzTFDen(tf) || !dzTFZero(tf) || !dzTFPole(tf) ){
     ZRUNERROR( DZ_ERR_TF_UNABLE_CREATE );
     dzTFDestroy( tf );
@@ -295,7 +295,7 @@ static bool _dzTFFactorFromZTK(zPex *pex, ZTK *ztk){
   if( !( factor = zCVecAlloc( zListSize(&ztk->kf_cp->data.vallist) ) ) ) return false;
   for( i=0; i<zCVecSizeNC(factor); i++, ZTKValNext(ztk) )
     zComplexFromZTK( zCVecElemNC(factor,i), ztk );
-  if( !( newpex = zPexCExp( factor ) ) )
+  if( !( newpex = zPexCExpand( factor ) ) )
     ret = false;
   else
     _dzTFConnectPex( pex, newpex );
@@ -389,8 +389,8 @@ void dzTFFExpr(FILE *fp, const dzTF *tf)
   char buf_num[BUFSIZ], buf_den[BUFSIZ];
   int i;
 
-  zPexSExpr( buf_num, BUFSIZ, dzTFNum(tf), 's' );
-  zPexSExpr( buf_den, BUFSIZ, dzTFDen(tf), 's' );
+  zPexExprSPrint( buf_num, BUFSIZ, dzTFNum(tf), 's' );
+  zPexExprSPrint( buf_den, BUFSIZ, dzTFDen(tf), 's' );
   fprintf( fp, "%s\n", buf_num );
   for( i=zMax(strlen(buf_num),strlen(buf_den)); i>0; i-- )
     fputc( '-', fp );
