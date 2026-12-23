@@ -353,7 +353,7 @@ static bool _dzFreqResIdent(dzFreqResIdentData *fri, dzFreqResList *list, int nn
 
   if( _dzFreqResIdentDataRead( fri, list, nn, nd ) == 0 ) return false;
   if( !_dzFreqResIdentDataLSMAlloc( fri ) ) return false;
-  ZITERINIT( iter );
+  ZM_ITER_INIT( iter );
   zVecSetAll( fri->phi_prev, HUGE_VAL );
   for( dist_prev=HUGE_VAL, i=0; i<iter; i++ ){
     _dzFreqResIdentDataLSMCreate( fri );
