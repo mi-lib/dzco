@@ -42,18 +42,28 @@ __DZCO_EXPORT int dzIdentTrig(double r[], int n);
  * respectively.
  *
  * dzIdentFOL1() approximately computes the time constant as the
- * time when the magnitude of data becomes over 1/e of the final
- * value, and the gain as the ratio of referential value and the
- * final value.
+ * time when the change of the output becomes over 63% of the final
+ * one, and the gain as the ratio of the final changes of the output
+ * and the reference.
  *
- * dzIdentFOL() refines the parameters, applying a nonlinear least
- * square method (downhill simplex method).
+ * dzIdentFOL() finds the parameters that minimize the squared sum
+ * of the output errors by Levenberg-Marquardt's method. It does not
+ * require the initial guess. The output before the trigger is
+ * supposed to be steady, and only the changes of the reference and
+ * the output from those before the trigger are considered. They are
+ * supposed to be zero if \a trig is zero.
  * \return
  * dzIdentFOL1() returns no value.
  *
  * dzIdentFOL() returns the true value if it succeeds to model the
- * system. Or, the false value is returned if it fails to allocate
- * internal workspace.
+ * system. It returns the false value without modifying the
+ * parameters if
+ *  - \a trig is negative, namely, the trigger is not found,
+ *  - the number of data after the trigger is less than that of
+ *    the parameters,
+ *  - the reference does not change at the trigger,
+ *  - the optimization does not converge, or
+ *  - it fails to allocate internal workspace.
  */
 __DZCO_EXPORT void dzIdentFOL1(double t[], double r[], double y[], int n, int trig, double *tc, double *gain);
 __DZCO_EXPORT bool dzIdentFOL(double t[], double r[], double y[], int n, int trig, double *tc, double *gain);
@@ -77,17 +87,30 @@ __DZCO_EXPORT bool dzIdentFOL(double t[], double r[], double y[], int n, int tri
  *
  * dzIdentSOL1() approximately computes the time constant and
  * the damping coefficient from the peak time of the response,
- * and the gain as the ratio of referential value and the final
- * value.
+ * and the gain as the ratio of the final changes of the output
+ * and the reference. If the response does not overshoot, the
+ * damping coefficient and the time constant are set for 1, which
+ * is a dummy.
  *
- * dzIdentSOL() refines the parameters, applying a nonlinear
- * least square method (downhill simplex method).
+ * dzIdentSOL() finds the parameters in the same way with
+ * dzIdentFOL(). It is available for both underdamped and
+ * overdamped systems. Note that the time constant and the damping
+ * coefficient are sensitive to noise if the system is overdamped,
+ * since the response is similar to that of a first-order-lag system.
+ * In particular, the damping coefficient becomes extremely large for
+ * the response of a first-order-lag system.
  * \return
  * dzIdentSOL1() returns no value.
  *
- * dzIdentSOL() returns the true value if it succeeds to model
- * the system. Or, the false value is returned if it fails to
- * allocate internal workspace.
+ * dzIdentSOL() returns the true value if it succeeds to model the
+ * system. It returns the false value without modifying the
+ * parameters if
+ *  - \a trig is negative, namely, the trigger is not found,
+ *  - the number of data after the trigger is less than that of
+ *    the parameters,
+ *  - the reference does not change at the trigger,
+ *  - the optimization does not converge, or
+ *  - it fails to allocate internal workspace.
  */
 __DZCO_EXPORT void dzIdentSOL1(double t[], double r[], double y[], int n, int trig, double *tc, double *z, double *gain);
 __DZCO_EXPORT bool dzIdentSOL(double t[], double r[], double y[], int n, int trig, double *tc, double *z, double *gain);

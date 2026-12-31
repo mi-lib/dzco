@@ -53,6 +53,8 @@
 #define DZ_ERR_NLIN_ZTK_UNSUPPORTED    "nonlinear system cannot be described in ZTK format."
 
 #define DZ_ERR_IDENT_LAG_UNTRIGERRED   "trigger not found."
+#define DZ_ERR_IDENT_LAG_INVALID_DATA  "invalid or too few data: %d samples triggered at %d."
+#define DZ_ERR_IDENT_LAG_FAILED        "failed to identify a lag system."
 
 #define DZ_ERR_SYS_TYPE_UNSPECIFIED    "type not specified."
 #define DZ_ERR_SYS_MI_INVALID_INPUTNUM "invalid number of inputs %d specified, which has to be two or more."
